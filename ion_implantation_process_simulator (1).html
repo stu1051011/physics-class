@@ -1,0 +1,3295 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>離子佈植製程互動模擬器 (Ion Implantation Process Simulator)</title>
+  <style>
+    :root {
+      --bg-page: #060b16;
+      --bg-card: #0f172a;
+      --bg-inset: #091020;
+      --border-subtle: #1e293b;
+      --border-glow: #38bdf8;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-violet: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg-page);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.07), transparent 35%),
+        linear-gradient(rgba(30, 41, 59, 0.25) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(30, 41, 59, 0.25) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* 頂部導覽列 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(9, 16, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 20px;
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(16, 185, 129, 0.2));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      color: #ffffff;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .home-btn:hover {
+      background: #334155;
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 卡片區塊 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 11px 16px;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .badge-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    .badge-pill.warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+    }
+
+    .badge-pill.danger {
+      border-color: rgba(244, 63, 94, 0.5);
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+    }
+
+    .badge-pill.ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+
+    /* 課堂情境預設列 */
+    .preset-bar {
+      padding: 10px 14px;
+      background: rgba(9, 16, 32, 0.7);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .preset-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-right: 4px;
+    }
+
+    .preset-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #131c31;
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      background: #1e293b;
+    }
+
+    .preset-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+    }
+
+    /* 參數網格 */
+    .param-grid {
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .param-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 600px) {
+      .param-grid { grid-template-columns: 1fr; }
+    }
+
+    .param-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .param-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .param-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 1px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .species-group {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .sp-btn {
+      padding: 5px 4px;
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: #131c31;
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sp-btn:hover {
+      border-color: #64748b;
+      color: #ffffff;
+    }
+
+    .sp-btn.active {
+      color: #060b16;
+      border-color: transparent;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+      height: 5px;
+      border-radius: 4px;
+      background: #1e293b;
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .mini-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    .mini-switch input {
+      accent-color: var(--accent-cyan);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    /* 畫布容器與明確高度（防止塌陷） */
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      background: #070d1a;
+    }
+
+    #canvas-beam {
+      display: block;
+      width: 100%;
+      height: 290px;
+    }
+
+    /* 下半部雙欄佈局 */
+    .split-row {
+      display: grid;
+      grid-template-columns: 1.22fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1080px) {
+      .split-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 模組二內嵌退火控制台 */
+    .anneal-toolbar {
+      padding: 10px 14px;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(9, 16, 32, 0.96));
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .anneal-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .anneal-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .anneal-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #131c31;
+      color: #cbd5e1;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .anneal-btn:hover {
+      border-color: #64748b;
+      color: #ffffff;
+    }
+
+    .anneal-btn.active[data-mode="none"] {
+      background: rgba(148, 163, 184, 0.2);
+      border-color: #94a3b8;
+      color: #ffffff;
+    }
+
+    .anneal-btn.active[data-mode="spike"] {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+    }
+
+    .anneal-btn.active[data-mode="rta"] {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: #f59e0b;
+      color: #fef3c7;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.28);
+    }
+
+    .anneal-btn.active[data-mode="furnace"] {
+      background: rgba(244, 63, 94, 0.24);
+      border-color: #f43f5e;
+      color: #ffe4e6;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.28);
+    }
+
+    .reimplant-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .reimplant-btn:hover {
+      background: rgba(16, 185, 129, 0.26);
+      color: #ffffff;
+    }
+
+    .anneal-telemetry-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(6, 11, 22, 0.75);
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+
+    #canvas-tt {
+      display: block;
+      width: 170px;
+      height: 46px;
+      border-radius: 6px;
+      background: #091020;
+      border: 1px solid #1e293b;
+      flex-shrink: 0;
+    }
+
+    .anneal-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11.5px;
+    }
+
+    .am-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .am-label {
+      font-size: 10px;
+      color: #64748b;
+      font-weight: 700;
+    }
+
+    .am-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 800;
+      color: #f1f5f9;
+      font-size: 12px;
+    }
+
+    #canvas-micro {
+      display: block;
+      width: 100%;
+      height: 390px;
+    }
+
+    .micro-legend {
+      padding: 8px 14px;
+      background: #091020;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .leg-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* 模組三：深度濃度分佈 */
+    .scale-toggle {
+      display: inline-flex;
+      background: #091020;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    .scale-btn {
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .scale-btn.active {
+      background: #1e293b;
+      color: #38bdf8;
+    }
+
+    #canvas-profile {
+      display: block;
+      width: 100%;
+      height: 380px;
+    }
+
+    .telemetry-grid {
+      padding: 10px 14px;
+      background: #091020;
+      border-top: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .tel-card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 7px 10px;
+    }
+
+    .tel-title {
+      font-size: 10.5px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .tel-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-top: 2px;
+    }
+
+    .tel-sub {
+      font-size: 10.5px;
+      color: #64748b;
+      margin-top: 1px;
+    }
+
+    /* 底部物理重點總結 */
+    .insight-bar {
+      padding: 12px 16px;
+      background: linear-gradient(90deg, rgba(15, 23, 42, 0.95), rgba(9, 16, 32, 0.95));
+      border-top: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      color: #cbd5e1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部導覽列 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">⚛️</div>
+        <div>
+          <h1>離子佈植製程互動模擬器 (Ion Implantation Process Simulator)</h1>
+          <p>巨觀 90° 磁場質譜選擇器 (m/q)・微觀晶格共價鍵損傷與 SPER 退火重建・SIMS 與電性活化濃度分佈</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <a href="index.html" class="home-btn">🏠 返回實驗室首頁</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 模組一：巨觀束線系統 -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="dot" style="background:#38bdf8; box-shadow:0 0 8px #38bdf8;"></span>
+          <span>模組一：巨觀束線系統 — 30 keV 引出速度準備、90° 磁場質譜分析儀 (m/q 選擇器) 與 PFS 中和</span>
+        </div>
+        <span id="beam-badge" class="badge-pill ok">✓ 質譜鎖定通過・晶圓表面電中性</span>
+      </div>
+      <div class="canvas-stage">
+        <canvas id="canvas-beam"></canvas>
+      </div>
+    </section>
+
+    <!-- 參數與情境控制面板 -->
+    <section class="card">
+      <div class="preset-bar">
+        <span class="preset-label">🎓 課堂物理情境預設：</span>
+        <button id="preset-1" class="preset-btn active" onclick="applyPreset(1)">① 標準源汲極佈植 (7° 旋轉 + RTA)</button>
+        <button id="preset-2" class="preset-btn" onclick="applyPreset(2)">② 0° 垂直入射 (通道長尾 Tail)</button>
+        <button id="preset-3" class="preset-btn" onclick="applyPreset(3)">③ 2° 小傾角 (二次碰撞駝峰 Hump)</button>
+        <button id="preset-4" class="preset-btn" onclick="applyPreset(4)">④ 7° 未旋轉 (光阻側壁陰影)</button>
+        <button id="preset-5" class="preset-btn" onclick="applyPreset(5)">⑤ 重離子高劑量 (表層非晶化 + Spike)</button>
+        <button id="preset-6" class="preset-btn" onclick="applyPreset(6)">⑥ 關閉 PFS 中和 (晶圓充電發散)</button>
+      </div>
+
+      <div class="param-grid">
+        <!-- 參數 1：摻雜離子種類 -->
+        <div class="param-box">
+          <div class="param-head">
+            <span>摻雜離子種類</span>
+            <span id="val-species" class="param-val">¹¹B⁺ (11 amu)</span>
+          </div>
+          <div class="species-group">
+            <button id="sp-B" class="sp-btn active" style="background:#38bdf8;" onclick="setSpecies('B')">¹¹B⁺</button>
+            <button id="sp-P" class="sp-btn" onclick="setSpecies('P')">³¹P⁺</button>
+            <button id="sp-As" class="sp-btn" onclick="setSpecies('As')">⁷⁵As⁺</button>
+            <button id="sp-Sb" class="sp-btn" onclick="setSpecies('Sb')">¹²¹Sb⁺</button>
+          </div>
+          <div id="desc-species" style="font-size:11px; color:#94a3b8;">P 型受體・輕離子（電子阻擋 Se 為主，穿透深、點缺陷分散）</div>
+        </div>
+
+        <!-- 參數 2：90° 分析磁場 B -->
+        <div class="param-box">
+          <div class="param-head">
+            <span>90° 質譜分析磁場 B</span>
+            <span id="val-bfield" class="param-val">0.260 T (鎖定)</span>
+          </div>
+          <input type="range" id="slider-bfield" min="0.10" max="1.10" step="0.001" value="0.26" disabled oninput="onBFieldInput(this.value)" />
+          <div class="toggle-row">
+            <label class="mini-switch">
+              <input type="checkbox" id="chk-autolock" checked onchange="onAutoLockChange(this.checked)" />
+              <span>自動鎖定目標 m/q</span>
+            </label>
+            <span style="color:#64748b;">R = mv / (qB)</span>
+          </div>
+        </div>
+
+        <!-- 參數 3：後加速能量 -->
+        <div class="param-box">
+          <div class="param-head">
+            <span>最終佈植能量 (Final Energy)</span>
+            <span id="val-energy" class="param-val">60 keV</span>
+          </div>
+          <input type="range" id="slider-energy" min="10" max="200" step="5" value="60" oninput="onEnergyInput(this.value)" />
+          <div class="toggle-row">
+            <span>10 keV (超淺接面)</span>
+            <span>200 keV (深井佈植)</span>
+          </div>
+          <div id="desc-energy" style="font-size:11px; color:#94a3b8;">30 keV 引出 → 後加速 +30 keV</div>
+        </div>
+
+        <!-- 參數 4：佈植劑量 -->
+        <div class="param-box">
+          <div class="param-head">
+            <span>佈植劑量 (Dose Φ)</span>
+            <span id="val-dose" class="param-val">1.0×10¹⁴ cm⁻²</span>
+          </div>
+          <input type="range" id="slider-dose" min="12.0" max="16.0" step="0.1" value="14.0" oninput="onDoseInput(this.value)" />
+          <div class="toggle-row">
+            <span>10¹² (Vth調整)</span>
+            <span>10¹⁶ (源汲極/非晶化)</span>
+          </div>
+        </div>
+
+        <!-- 參數 5：晶圓傾角 Tilt & 旋轉 -->
+        <div class="param-box">
+          <div class="param-head">
+            <span>晶圓傾角 & 旋轉</span>
+            <span id="val-tilt" class="param-val">7.0° / 4-Step</span>
+          </div>
+          <input type="range" id="slider-tilt" min="0" max="7" step="0.5" value="7" oninput="onTiltInput(this.value)" />
+          <div class="toggle-row">
+            <label class="mini-switch">
+              <input type="checkbox" id="chk-rot" checked onchange="onRotChange(this.checked)" />
+              <span>🔄 晶圓旋轉 (消除光阻陰影)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 參數 6：晶圓表面電荷中和系統 -->
+        <div class="param-box">
+          <div class="param-head">
+            <span>晶圓表面電荷中和系統</span>
+            <span id="val-pfs" class="param-val" style="color:#10b981; border-color:rgba(16,185,129,0.4);">PFS 開啟</span>
+          </div>
+          <label class="mini-switch" style="margin: 2px 0;">
+            <input type="checkbox" id="chk-pfs" checked onchange="onPfsChange(this.checked)" />
+            <span>⚡ 電漿溢流系統 (PFS) 中和正電荷</span>
+          </label>
+          <div style="font-size:11px; color:#94a3b8;">低能電子雲中和離子束正電荷，防止 Beam Blowup</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模組二與模組三並排 -->
+    <section class="split-row">
+
+      <!-- 模組二：微觀矽晶格碰撞、共價鍵損傷與就地退火修復 -->
+      <article class="card" style="display:flex; flex-direction:column;">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="dot" style="background:#10b981; box-shadow:0 0 8px #10b981;"></span>
+            <span>模組二：微觀矽晶格碰撞、共價鍵重建與就地退火修復</span>
+          </div>
+          <span id="micro-badge" class="badge-pill warn">❄️ 未退火・晶格損傷與間隙摻雜</span>
+        </div>
+
+        <!-- 內嵌於摻雜動畫上方的退火控制台 -->
+        <div class="anneal-toolbar">
+          <div class="anneal-top-row">
+            <div class="anneal-btns">
+              <button id="an-none" class="anneal-btn active" data-mode="none" onclick="setAnnealMode('none')">❄️ 未退火</button>
+              <button id="an-spike" class="anneal-btn" data-mode="spike" onclick="setAnnealMode('spike')">⚡ Spike 尖峰退火 (1100°C)</button>
+              <button id="an-rta" class="anneal-btn" data-mode="rta" onclick="setAnnealMode('rta')">🔥 RTA 快速熱退火 (1000°C)</button>
+              <button id="an-furnace" class="anneal-btn" data-mode="furnace" onclick="setAnnealMode('furnace')">🏭 傳統爐管退火 (950°C)</button>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="reimplant-btn" style="border-color:rgba(56,189,248,0.5); background:rgba(56,189,248,0.14); color:#7dd3fc;" onclick="replayAnneal()">▶ 重播退火置換</button>
+              <button class="reimplant-btn" onclick="reImplantLattice()">🔄 重新轟擊 (重設損傷)</button>
+            </div>
+          </div>
+
+          <div class="anneal-telemetry-row">
+            <canvas id="canvas-tt"></canvas>
+            <div class="anneal-metrics">
+              <div class="am-item">
+                <span class="am-label">製程溫度 / 時間</span>
+                <span id="am-temp" class="am-val">25°C (As-Implanted)</span>
+              </div>
+              <div class="am-item">
+                <span id="am-sper-label" class="am-label">SPER 晶格再結晶</span>
+                <span id="am-sper" class="am-val" style="color:#94a3b8;">0% (存在缺陷)</span>
+              </div>
+              <div class="am-item">
+                <span class="am-label">電性活化率 η</span>
+                <span id="am-act" class="am-val" style="color:#fbbf24;">0% (卡在間隙)</span>
+              </div>
+              <div class="am-item">
+                <span class="am-label">熱擴散長度 √(Dt)</span>
+                <span id="am-diff" class="am-val" style="color:#38bdf8;">0.0 nm</span>
+              </div>
+              <div class="am-item">
+                <span class="am-label">峰值損傷 (dpa)</span>
+                <span id="am-dpa" class="am-val">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="canvas-stage" style="flex:1;">
+          <canvas id="canvas-micro"></canvas>
+        </div>
+
+        <div class="micro-legend">
+          <span class="leg-item"><span class="leg-dot" style="background:#38bdf8;"></span>單晶矽 (4 價共價鍵)</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#fb923c;"></span>撞飛矽間隙 &amp; 空缺 (Frenkel)</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#facc15;"></span>未活化摻雜 (間隙 / 超過固溶度)</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#10b981; box-shadow:0 0 6px #10b981;"></span>置換取代矽原子 (B/P/As/Sb) &amp; 載子 (<span style="color:#fb7185;font-weight:800;">h⁺</span>/<span style="color:#38bdf8;font-weight:800;">e⁻</span>)</span>
+          <span class="leg-item"><span class="leg-dot" style="background:#e0f2fe; border:2px solid #0284c7; box-shadow:0 0 6px #38bdf8;"></span>被踢出的矽自間隙 Si<sub>i</sub> (遷至表面 / 與空缺復合)</span>
+          <span id="leg-note" class="leg-item" style="color:#94a3b8; flex-basis:100%;"></span>
+        </div>
+      </article>
+
+      <!-- 模組三：深度濃度分佈圖 -->
+      <article class="card" style="display:flex; flex-direction:column;">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="dot" style="background:#a855f7; box-shadow:0 0 8px #a855f7;"></span>
+            <span>模組三：深度濃度分佈 (SIMS vs. 電性活化)</span>
+          </div>
+          <div class="scale-toggle">
+            <button id="btn-scale-log" class="scale-btn active" onclick="setProfileScale('log')">Log 對數</button>
+            <button id="btn-scale-lin" class="scale-btn" onclick="setProfileScale('linear')">Linear 線性</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage" style="flex:1;">
+          <canvas id="canvas-profile"></canvas>
+        </div>
+
+        <div class="telemetry-grid">
+          <div class="tel-card">
+            <div class="tel-title">投影射程 Rₚ / 離散標準差 ΔRₚ</div>
+            <div id="tel-rp" class="tel-num">185 nm / ±54 nm</div>
+            <div id="tel-rp-sub" class="tel-sub">由加速能量與離子質量決定</div>
+          </div>
+          <div class="tel-card">
+            <div class="tel-title">電性接面深度 xⱼ (Nₐcₜ = 10¹⁵)</div>
+            <div id="tel-xj" class="tel-num" style="color:#fbbf24;">未形成有效電性接面</div>
+            <div id="tel-xj-sub" class="tel-sub">需執行退火將摻雜推入置換位置</div>
+          </div>
+          <div class="tel-card">
+            <div class="tel-title">峰值化學濃度 Nₚ (SIMS)</div>
+            <div id="tel-np" class="tel-num">7.4 × 10¹⁸ cm⁻³</div>
+            <div id="tel-np-sub" class="tel-sub">Nₚ ≈ 0.4 · Φ / ΔRₚ</div>
+          </div>
+          <div class="tel-card">
+            <div class="tel-title">薄層片電阻 Rₛ (四點探針量測)</div>
+            <div id="tel-rs" class="tel-num" style="color:#fda4af;">∞ Ω/□ (高阻值)</div>
+            <div id="tel-rs-sub" class="tel-sub">退火活化載子後大幅下降</div>
+          </div>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- 底部物理解說列 -->
+    <section class="card">
+      <div class="insight-bar">
+        <div id="physics-summary">
+          💡 <strong>當前狀態解析：</strong>¹¹B⁺ 以 60 keV 佈植並傾斜 7°＋晶圓旋轉，有效抑制通道效應並消除光阻陰影。目前為「未退火」狀態，矽晶格在 Rₚ 附近出現共價鍵斷裂與原子錯位，摻雜原子卡在晶格間隙（0% 活化）；請點擊模組二上方的 <strong>Spike / RTA / 爐管退火</strong> 觀察 SPER 晶格重建！
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 物理常數與離子資料庫
+    // =========================================================================
+    const MIN_DEPTH_NM = 400; // 濃度圖 x 軸最小範圍；實際範圍隨 Rp、ΔRp 動態擴張
+    const NB_SUBSTRATE = 1e15; // 基板背景摻雜濃度 (cm^-3)
+
+    const SPECIES_DB = {
+      B: {
+        symbol: "¹¹B⁺",
+        mass: 11,
+        type: "P 型受體",
+        color: "#38bdf8",
+        rpCoeff: 3.15,
+        straggleRatio: 0.29,
+        amorphThresholdExp: 16.2, // 輕離子室溫極難完全非晶化
+        diffFactor: 1.0,  // 熱擴散長度倍率 (B 含 TED，最快)
+        activeMax: 4e20,  // 最大電性活化濃度 (固溶度 / 團簇飽和，教學近似值)
+        desc: "P 型受體・輕離子（電子阻擋 Se 為主，穿透深、點缺陷分散）"
+      },
+      P: {
+        symbol: "³¹P⁺",
+        mass: 31,
+        type: "N 型施體",
+        color: "#22d3ee",
+        rpCoeff: 1.32,
+        straggleRatio: 0.34,
+        amorphThresholdExp: 14.8,
+        diffFactor: 0.95,
+        activeMax: 5e20,
+        desc: "N 型施體・中等質量離子（常用於 N-Well 與輕摻雜汲極 LDD）"
+      },
+      As: {
+        symbol: "⁷⁵As⁺",
+        mass: 75,
+        type: "N 型施體",
+        color: "#a855f7",
+        rpCoeff: 0.68,
+        straggleRatio: 0.36,
+        amorphThresholdExp: 14.1,
+        diffFactor: 0.35, // As 擴散慢
+        activeMax: 3e20,
+        desc: "N 型施體・重離子（核阻擋 Sn 為主，淺接面、高劑量易造成表層非晶化）"
+      },
+      Sb: {
+        symbol: "¹²¹Sb⁺",
+        mass: 121,
+        type: "N 型施體",
+        color: "#f472b6",
+        rpCoeff: 0.48,
+        straggleRatio: 0.35,
+        amorphThresholdExp: 13.8,
+        diffFactor: 0.25, // Sb 擴散最慢
+        activeMax: 7e19,  // Sb 固溶度低
+        desc: "N 型施體・超重離子（極淺射程、低擴散係數，級聯碰撞形成厚非晶層）"
+      }
+    };
+
+    const ANNEAL_DB = {
+      none: {
+        name: "未退火 (As-Implanted)",
+        tempLabel: "25°C (未加熱)",
+        sperTarget: 0,
+        actTarget: 0,
+        diffNm: 0,
+        lateralNm: 0,
+        glowColor: "rgba(148, 163, 184, 0)"
+      },
+      spike: {
+        name: "Spike 尖峰退火",
+        tempLabel: "1100°C / <1s",
+        sperTarget: 95,
+        actTarget: 92,
+        diffNm: 2.2,
+        lateralNm: 2.0,
+        glowColor: "rgba(56, 189, 248, 0.24)"
+      },
+      rta: {
+        name: "RTA 快速熱退火",
+        tempLabel: "1000°C / 10s",
+        sperTarget: 98,
+        actTarget: 96,
+        diffNm: 15.5,
+        lateralNm: 13.0,
+        glowColor: "rgba(245, 158, 11, 0.22)"
+      },
+      furnace: {
+        name: "傳統爐管退火",
+        tempLabel: "950°C / 30min",
+        sperTarget: 100,
+        actTarget: 99,
+        diffNm: 62.0,
+        lateralNm: 54.0,
+        glowColor: "rgba(244, 63, 94, 0.25)"
+      }
+    };
+
+    // =========================================================================
+    // 2. 全域模擬狀態
+    // =========================================================================
+    const state = {
+      species: "B",
+      autoLockB: true,
+      bField: 0.260,
+      energy: 60,
+      doseExp: 14.0,
+      tilt: 7.0,
+      waferRotation: true,
+      pfsOn: true,
+      waferCharge: 0.0,
+      annealMode: "none",
+      annealProgress: 0.0, // 0 -> 1 SPER 波前與再結晶進度
+      annealAnimating: false,
+      profileScale: "log",
+      activePreset: 1,
+      capRatio: 1.0, // 因固溶度上限而實際可活化的比例 (由濃度圖逐幀計算)
+      time: 0
+    };
+
+    const sim = {
+      beamIons: [],
+      beamSparks: [],
+      spawnBeamTimer: 0,
+      microIons: [],
+      recoilSparks: [],
+      spawnMicroTimer: 0,
+      siAtoms: [],
+      dopants: [],
+      prDopants: [],
+      amorphousDepthNm: 0
+    };
+
+    // =========================================================================
+    // 2b. 畫布上下文、DPR 同步與核心束線/佈植物理函式
+    // =========================================================================
+    const canvasBeam = document.getElementById("canvas-beam");
+    const ctxBeam = canvasBeam.getContext("2d");
+    const canvasMicro = document.getElementById("canvas-micro");
+    const ctxMicro = canvasMicro.getContext("2d");
+    const canvasTT = document.getElementById("canvas-tt");
+    const ctxTT = canvasTT.getContext("2d");
+    const canvasProfile = document.getElementById("canvas-profile");
+    const ctxProfile = canvasProfile.getContext("2d");
+
+    function clamp(v, lo, hi) {
+      return Math.min(hi, Math.max(lo, v));
+    }
+
+    // 光阻陰影寬度 (以晶格欄數計)：僅 7° 級傾角且未旋轉時存在，隨傾角縮放
+    function getShadowCols() {
+      return (state.tilt > 1.5 && !state.waferRotation) ? (state.tilt / 7.0) * 2.0 : 0;
+    }
+
+    // 只在內容改變時才寫入 DOM，避免每幀觸發重排
+    function setTxt(el, text) { if (el._t !== text) { el.textContent = text; el._t = text; } }
+    function setStyle(el, prop, v) { el._s = el._s || {}; if (el._s[prop] !== v) { el.style[prop] = v; el._s[prop] = v; } }
+
+    function fmtSci(v) {
+      const e = Math.floor(Math.log10(v));
+      return `${(v / Math.pow(10, e)).toFixed(0)}×10^${e}`;
+    }
+
+    // Caughey-Thomas 遷移率 (cm²/V·s)：載子濃度越高遷移率越低
+    function mobilityOf(N, isP) {
+      const mn = isP ? 44.9 : 68.5;
+      const mx = isP ? 470.5 : 1417;
+      const nr = isP ? 2.23e17 : 9.2e16;
+      const al = isP ? 0.719 : 0.711;
+      return mn + (mx - mn) / (1 + Math.pow(N / nr, al));
+    }
+
+    function syncCanvasResolution(canvas, ctx, fallbackW, fallbackH) {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(120, Math.round(rect.width || fallbackW));
+      const h = Math.max(40, Math.round(rect.height || fallbackH));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w, h };
+    }
+
+    // 計算鎖定目標離子所需的理想磁場 B (正比於 sqrt(m * E_ext))
+    function getIdealBField(speciesKey) {
+      const m = SPECIES_DB[speciesKey].mass;
+      return Number((0.0785 * Math.sqrt(m)).toFixed(3));
+    }
+
+    // 判斷目標離子束中心迴旋半徑比例 (與畫布幾何 100% 同步)
+    function getTargetRFactor() {
+      const ideal = getIdealBField(state.species);
+      const bRatio = state.bField / Math.max(0.05, ideal);
+      return 1.0 / clamp(bRatio, 0.45, 1.85);
+    }
+
+    // 只有當迴旋半徑偏差在 ±6.5% 以內時，離子束中心才能通過解析狹縫開口
+    function isBFieldMatched() {
+      const rFactor = getTargetRFactor();
+      return Math.abs(1.0 - rFactor) <= 0.065;
+    }
+
+    // 計算投影射程 Rp、離散標準差 ΔRp、非晶層深度與退火活化參數
+    function calcPhysics() {
+      const sp = SPECIES_DB[state.species];
+      const an = ANNEAL_DB[state.annealMode];
+      const prog = state.annealProgress;
+      const tiltFactor = state.tilt <= 0.5 ? 1.18 : 1.0;
+      const rp = sp.rpCoeff * state.energy * tiltFactor;
+      const drp = Math.max(8, rp * sp.straggleRatio);
+      const dose = Math.pow(10, state.doseExp);
+      const np = (0.3989 * dose) / (drp * 1e-7);
+
+      // 損傷：峰值 dpa (displacements per atom) 正比於劑量；每顆離子的位移數由質量決定
+      // (以各離子的非晶化門檻劑量校準：dpa = 1 時非晶化)，能量越高單位劑量的損傷略低
+      const eFac = Math.pow(60 / state.energy, 0.25);
+      const dpaPeak = Math.pow(10, 14 - sp.amorphThresholdExp) * (dose / 1e14) * eFac;
+      const zd = 0.7 * rp;                 // 核損傷峰比 Rp 淺
+      const sigD = Math.max(6, 1.1 * drp); // 損傷深度分佈寬度
+      let amorphNm = 0;
+      if (dpaPeak >= 1) {
+        // dpa ≥ 1 的區域非晶化；峰值越高，非晶層向深處延伸越多
+        amorphNm = clamp(zd + sigD * Math.sqrt(2 * Math.log(dpaPeak)), 20, 400);
+      }
+
+      const effSper = Math.round(an.sperTarget * prog);
+      const effAct = (an.actTarget / 100) * prog;
+      const diffMax = an.diffNm * sp.diffFactor; // 該離子在此退火條件下的最終擴散長度
+      const effDiff = diffMax * prog;
+      const effLat = an.lateralNm * sp.diffFactor * prog;
+
+      // 濃度圖 x 軸範圍 (涵蓋主峰、駝峰、通道長尾與擴散) 與晶格示意深度
+      const extent = Math.max(
+        rp + 4.2 * drp,
+        rp * 1.55 + 2.6 * drp,
+        state.tilt <= 0.5 ? rp + 260 : 0
+      ) + diffMax * 2;
+      const maxDepth = clamp(Math.ceil(extent / 50) * 50, MIN_DEPTH_NM, 1600);
+      const latDepth = clamp(Math.ceil((rp + 2.2 * drp) / 40) * 40, 320, 1600);
+
+      return {
+        sp,
+        an,
+        rp,
+        drp,
+        dose,
+        np,
+        amorphNm,
+        effSper,
+        effAct,
+        effDiff,
+        effLat,
+        diffMax,
+        maxDepth,
+        latDepth,
+        dpaPeak,
+        zd,
+        sigD
+      };
+    }
+
+    function getBeamGeometry(w, h) {
+      const exitY = h * 0.27;
+      const magEntryX = w * 0.26;
+      const turnR = clamp(h * 0.43, 85, 132);
+      const magEntryY = exitY + turnR;
+      const slitX = magEntryX + turnR;
+      const srcX = magEntryX;
+      const srcY = Math.min(h - 28, magEntryY + 56);
+      const postX1 = slitX + w * 0.045;
+      const postX2 = w * 0.74;
+      const waferX = w * 0.90;
+
+      return {
+        srcX,
+        srcY,
+        magEntryX,
+        magEntryY,
+        turnR,
+        slitX,
+        exitY,
+        postX1,
+        postX2,
+        waferX,
+        ductHalfW: 25,
+        slitHalfGap: 8.5
+      };
+    }
+
+    function getMagnetArcPoint(geo, R, phi, laneOffset = 0) {
+      const effR = R + laneOffset;
+      const cx = geo.magEntryX + R;
+      const cy = geo.magEntryY;
+      const px = cx - effR * Math.cos(phi);
+      const py = cy - effR * Math.sin(phi);
+      return { x: px, y: py };
+    }
+
+    function traceMagnetPath(geo, rFactor, laneOffset = 0) {
+      const { turnR, slitX, magEntryY, exitY, ductHalfW, slitHalfGap } = geo;
+      const R = turnR * rFactor;
+      const innerR = Math.max(12, turnR - ductHalfW);
+      const outerR = turnR + ductHalfW;
+      const points = [];
+      const steps = 40;
+
+      for (let s = 0; s <= steps; s++) {
+        const phi = (s / steps) * (Math.PI * 0.5);
+        const pt = getMagnetArcPoint(geo, R, phi, laneOffset);
+        const distFromArcCenter = Math.hypot(pt.x - slitX, pt.y - magEntryY);
+
+        if (s > 2 && distFromArcCenter <= innerR) {
+          points.push(pt);
+          return { points, endPt: pt, status: "hit_inner" };
+        }
+        if (s > 2 && distFromArcCenter >= outerR) {
+          points.push(pt);
+          return { points, endPt: pt, status: "hit_outer" };
+        }
+        points.push(pt);
+      }
+
+      const exitMagnetPt = points[points.length - 1];
+      const atSlitPt = { x: slitX, y: exitMagnetPt.y };
+      if (Math.abs(atSlitPt.x - exitMagnetPt.x) > 0.5) {
+        points.push(atSlitPt);
+      }
+
+      if (Math.abs(atSlitPt.y - exitY) > slitHalfGap) {
+        return { points, endPt: atSlitPt, status: "hit_slit" };
+      }
+      return { points, endPt: atSlitPt, status: "pass" };
+    }
+
+    function spawnBeamIon() {
+      const sp = SPECIES_DB[state.species];
+      const r = Math.random();
+      let kind = "target";
+      let color = sp.color;
+      let radius = 4.3;
+
+      if (r < 0.24) {
+        kind = "light";
+        color = "#94a3b8";
+        radius = 3.3;
+      } else if (r < 0.48) {
+        kind = "heavy";
+        color = "#64748b";
+        radius = 5.0;
+      }
+
+      sim.beamIons.push({
+        kind,
+        color,
+        radius,
+        t: 0,
+        laneOffset: (Math.random() - 0.5) * 8,
+        blowupDir: (Math.random() - 0.5) * 2
+      });
+    }
+
+    // =========================================================================
+    // 3. 微觀矽晶格、光阻停駐離子與摻雜原子初始化 / 損傷生成
+    // =========================================================================
+    const GRID_COLS = 15;
+    const GRID_ROWS = 10;
+
+    // 固定種子：同一組晶格亂數 / 級聯碰撞位置在調整參數時保持不變，
+    // 因此劑量增加時損傷只會「增加與擴大」，不會因重新抽樣而忽多忽少
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    const _rng = mulberry32(20241210);
+    const LATTICE_SEED = Array.from({ length: GRID_ROWS * 15 }, () => ({
+      angle: _rng() * Math.PI * 2,
+      phase: _rng() * Math.PI * 2
+    }));
+    // 18 個潛在的離子級聯 (cascade)：u = 橫向位置，z = 深度偏移 (以 σ 為單位)，t = 出生順序
+    const CASCADES = Array.from({ length: 18 }, (_, i) => ({
+      u: _rng(),
+      z: (_rng() + _rng() + _rng() - 1.5) * 1.2,
+      t: ((i + 0.5) / 18) * 0.95
+    }));
+
+    function rebuildLatticeAndDopants() {
+      const phys = calcPhysics();
+      sim.amorphousDepthNm = phys.amorphNm;
+      const shadowCols = getShadowCols();
+      // 損傷擴展度 τ：log10(dpa) 由 -3.5 到 0 對應 0 到 1 (低劑量零星獨立級聯 → 高劑量重疊連片)
+      const tauD = clamp((Math.log10(Math.max(1e-9, phys.dpaPeak)) + 3.5) / 3.5, 0, 1);
+      const cascR = { B: 1.0, P: 1.3, As: 1.7, Sb: 2.1 }[state.species];
+      const cascPos = CASCADES.map((k) => ({
+        t: k.t,
+        col: 3.2 + k.u * 7.6,
+        row: clamp(((phys.zd + k.z * phys.sigD) / phys.latDepth) * GRID_ROWS - 0.5, 0, GRID_ROWS - 1)
+      }));
+      sim.siAtoms = [];
+      sim.dopants = [];
+      sim.prDopants = [];
+      sim.microIons = [];
+      sim.recoilSparks = [];
+
+      // 建立 15 x 10 單晶矽晶格節點 (4 價共價鍵拓撲)
+      for (let r = 0; r < GRID_ROWS; r++) {
+        const depthNm = ((r + 0.5) / GRID_ROWS) * phys.latDepth;
+        for (let c = 0; c < GRID_COLS; c++) {
+          const distFromRp = Math.abs(depthNm - phys.rp);
+          const inWindow = c >= 3 && c <= 11;
+          const inShadow = inWindow && shadowCols > 0 && c < 2.55 + shadowCols;
+
+          let damageMag = 0;
+          let isAmorphous = false;
+
+          if (inWindow && !inShadow) {
+            if (phys.amorphNm > 0 && depthNm <= phys.amorphNm) {
+              // 表層非晶矽 (a-Si)：週期性破壞、共價鍵斷裂
+              damageMag = 1.0;
+              isAmorphous = true;
+            } else if (tauD > 0) {
+              // 每個原子找最近的級聯：級聯越早出生、離中心越近，越早受損
+              // 劑量增加 → 級聯陸續出現 (獨立小簇) → 半徑擴大並彼此重疊
+              let q = 9;
+              for (let k = 0; k < cascPos.length; k++) {
+                const dist = Math.hypot(c - cascPos[k].col, r - cascPos[k].row) / cascR;
+                q = Math.min(q, cascPos[k].t + 0.35 * dist * dist);
+              }
+              if (q < tauD) damageMag = clamp(0.40 + 0.6 * (tauD - q), 0.4, 0.95);
+            }
+          }
+
+          const seed = LATTICE_SEED[r * GRID_COLS + c];
+          const angle = seed.angle;
+          sim.siAtoms.push({
+            r,
+            c,
+            depthNm,
+            damageMag,
+            isAmorphous,
+            dxUnit: Math.cos(angle),
+            dyUnit: Math.sin(angle),
+            phase: seed.phase,
+            knockTimer: 0 // 動態被入射離子撞飛時的瞬時反衝動畫計時器
+          });
+        }
+      }
+
+      // 建立停留在左右兩側光阻內部的離子 (Dopant in PR)
+      const prCount = Math.round(10 + (state.doseExp - 12.0) * 5);
+      for (let p = 0; p < prCount; p++) {
+        const isLeft = p % 2 === 0;
+        const uCol = isLeft
+          ? 0.25 + Math.random() * 2.1
+          : 11.65 + Math.random() * 2.1;
+        // 能量越高打入光阻越深（但仍被光阻擋下不進入矽基板）
+        const penRatio = clamp(0.22 + (state.energy / 200) * 0.58 + (Math.random() - 0.5) * 0.22, 0.14, 0.86);
+        sim.prDopants.push({ uCol, penRatio });
+      }
+
+      // 建立佈植進入矽基板的摻雜原子
+      const count = Math.round(8 + (state.doseExp - 12.0) * 13); // 示意密度 (真實比例畫不出來)
+      for (let i = 0; i < count; i++) {
+        let minCol = 3.35;
+        if (shadowCols > 0) {
+          minCol = Math.max(3.35, 2.55 + shadowCols + 0.15);
+        }
+        const maxCol = 10.65;
+        const baseCol = minCol + Math.random() * (maxCol - minCol);
+
+        let u1 = Math.max(1e-5, Math.random());
+        let u2 = Math.random();
+        let z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+        let depthNm = phys.rp + z * phys.drp;
+
+        if (state.tilt <= 0.5 && Math.random() < 0.34) {
+          depthNm = phys.rp + Math.abs(z) * phys.drp * 2.1 + 35;
+        } else if (state.tilt > 0.5 && state.tilt <= 3.0 && Math.random() < 0.38) {
+          depthNm = phys.rp * 1.55 + z * (phys.drp * 0.75);
+        }
+
+        depthNm = clamp(depthNm, 14, phys.latDepth - 15);
+
+        const targetRow = clamp(Math.round((depthNm / phys.latDepth) * GRID_ROWS - 0.5), 0, GRID_ROWS - 1);
+        const targetCol = clamp(Math.round(baseCol), 3, 11);
+
+        // 未退火時卡在晶格間隙 (Interstitial)
+        const interCol = clamp(targetCol + (Math.random() < 0.5 ? 0.46 : -0.46), 3.1, 10.9);
+        const interRow = clamp(targetRow + (Math.random() < 0.5 ? 0.44 : -0.44), 0.2, GRID_ROWS - 0.8);
+
+        const diffAngle = (Math.random() - 0.35) * Math.PI;
+        const latSign = baseCol < 7 ? -1 : 1;
+
+        sim.dopants.push({
+          interCol,
+          interRow,
+          subCol: targetCol,
+          subRow: targetRow,
+          diffRowDir: Math.abs(Math.sin(diffAngle)) * 0.85 + 0.25,
+          diffColDir: latSign * (0.45 + Math.random() * 0.65),
+          pulsePhase: Math.random() * Math.PI * 2,
+          carrierPhase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+    // 預先計算一顆真實離子進入矽晶格或光阻的折線散射軌跡 (Zig-Zag Nuclear Scattering / Channeling / Backscattering)
+    function spawnRealisticMicroIon() {
+      const phys = calcPhysics();
+      const tiltRad = (state.tilt * Math.PI) / 180;
+      // 均勻轟擊整片晶圓 (uCol 0.4 ~ 13.6)
+      let entryCol = 0.4 + Math.random() * 13.2;
+      const shadowColsIon = getShadowCols();
+      if (shadowColsIon > 0 && entryCol >= 2.55 && entryCol < 2.55 + shadowColsIon) {
+        // 原本會落在陰影區的離子，實際上被左側光阻截走
+        entryCol = Math.max(0.4, entryCol - shadowColsIon - 0.6);
+      }
+      const hitsMask = entryCol < 2.55 || entryCol > 11.45;
+
+      // 儲存正規化座標路徑點 { uCol, uRow, recoilAtomIdx }
+      // uRow < 0 代表真空與光阻區，uRow >= 0 代表矽基板晶格列 (0 ~ 9.5)
+      const waypoints = [];
+      let curCol = entryCol - Math.sin(tiltRad) * 1.6;
+      let curRow = -1.6;
+
+      // 起點 (真空上方)
+      waypoints.push({ uCol: curCol, uRow: curRow, recoilIdx: -1, event: "start" });
+
+      if (hitsMask) {
+        // 轟擊左右光阻 (PR)：穿入光阻後受阻停在 PR 內 (Dopant in PR)
+        const prPenRow = -1.15 + clamp(0.25 + (state.energy / 200) * 0.65, 0.2, 0.88) * 1.05;
+        curCol = entryCol + Math.sin(tiltRad) * 0.35;
+        waypoints.push({ uCol: curCol, uRow: -1.15, recoilIdx: -1, event: "enter_pr" });
+        waypoints.push({
+          uCol: clamp(curCol + (Math.random() - 0.5) * 0.35, 0.2, 13.8),
+          uRow: prPenRow,
+          recoilIdx: -1,
+          event: "stop_pr"
+        });
+        sim.microIons.push({
+          waypoints,
+          t: 0,
+          speed: 1.55,
+          mode: "pr_blocked",
+          triggeredSteps: {}
+        });
+        return;
+      }
+
+      // 進入中央開口區：先經過 Screen Oxide (150 Å, uRow = -0.18 -> 0)
+      curCol = entryCol;
+      waypoints.push({ uCol: curCol, uRow: -0.15, recoilIdx: -1, event: "screen_oxide" });
+
+      // 判斷是否進入 0° 垂直原子通道 (Channeling: S ≈ Se, 沿原子列之間筆直長驅直入)
+      const nearestColInt = Math.round(curCol);
+      const distFromChannelCenter = Math.abs(curCol - (nearestColInt + (curCol >= nearestColInt ? 0.5 : -0.5)));
+      const isChanneling = state.tilt <= 0.5 && distFromChannelCenter < 0.22 && Math.random() < 0.65;
+
+      if (isChanneling) {
+        const chanCol = clamp(Math.floor(curCol) + 0.5, 3.5, 10.5);
+        const maxRow = clamp((phys.rp / phys.latDepth) * GRID_ROWS * 1.65 + 1.8, 5.5, 9.3);
+        waypoints.push({ uCol: chanCol, uRow: 0.2, recoilIdx: -1, event: "chan_enter" });
+        waypoints.push({ uCol: chanCol, uRow: maxRow * 0.5, recoilIdx: -1, event: "chan_mid" });
+        waypoints.push({ uCol: chanCol, uRow: maxRow, recoilIdx: -1, event: "chan_stop" });
+        sim.microIons.push({
+          waypoints,
+          t: 0,
+          speed: 1.35,
+          mode: "channeling",
+          triggeredSteps: {}
+        });
+        return;
+      }
+
+      // 正常核碰撞與電子阻擋隨機折線散射 (Zig-Zag Hard Nuclear Collisions Sn + Se)
+      const targetStopRow = clamp((phys.rp / phys.latDepth) * GRID_ROWS + (Math.random() - 0.5) * 2.2, 1.0, 8.6);
+      const isLightIon = state.species === "B";
+      const canBackscatter = isLightIon && Math.random() < 0.05; // 輕離子 11B+ 有機率發生大角度背向散射彈出表面
+
+      const numSteps = canBackscatter ? 4 : Math.max(3, Math.round(2 + targetStopRow * 0.75));
+      let vx = Math.sin(tiltRad) * 0.55 + (Math.random() - 0.5) * 0.25;
+      let vy = Math.max(0.65, targetStopRow / numSteps);
+
+      for (let s = 1; s <= numSteps; s++) {
+        if (canBackscatter && s >= 3) {
+          // 大角度核碰撞反彈向上射出矽表面 (Backscattering S ≈ Sn)
+          vx = (Math.random() < 0.5 ? -1 : 1) * (0.65 + Math.random() * 0.5);
+          vy = -0.95;
+        } else {
+          // 每次硬碰撞隨機改變散射角（質量越重、能量越低偏折越劇烈）
+          const scatterStrength = state.species === "B" ? 0.55 : state.species === "P" ? 0.72 : 0.92;
+          vx = clamp(vx + (Math.random() - 0.5) * scatterStrength * 1.6, -1.15, 1.15);
+          vy = clamp((targetStopRow - curRow) / Math.max(1, numSteps - s + 1) + (Math.random() - 0.35) * 0.35, 0.25, 1.45);
+        }
+
+        curCol = clamp(curCol + vx, 2.8, 11.2);
+        curRow = curRow + vy;
+        if (!canBackscatter) {
+          curRow = clamp(curRow, 0.25, 9.1);
+        }
+
+        // 尋找距離此碰撞轉折點最近的矽晶格原子，觸發「撞飛矽原子 (Knock-on Recoil)」
+        let bestIdx = -1;
+        let bestDist = 1.15;
+        const approxR = Math.round(curRow);
+        const approxC = Math.round(curCol);
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const rr = approxR + dr;
+            const cc = approxC + dc;
+            if (rr >= 0 && rr < GRID_ROWS && cc >= 3 && cc <= 11) {
+              const d = Math.hypot(rr - curRow, cc - curCol);
+              if (d < bestDist) {
+                bestDist = d;
+                bestIdx = rr * GRID_COLS + cc;
+              }
+            }
+          }
+        }
+
+        waypoints.push({
+          uCol: curCol,
+          uRow: curRow,
+          recoilIdx: curRow >= 0 ? bestIdx : -1,
+          event: canBackscatter && curRow < 0 ? "backscatter_exit" : "collide"
+        });
+
+        if (canBackscatter && curRow < -0.8) break;
+      }
+
+      // 背向散射離子確實飛離表面 (補上離開表面的終點)
+      if (canBackscatter && curRow >= -0.8) {
+        waypoints.push({
+          uCol: clamp(curCol + vx * 0.9, 2.8, 11.2),
+          uRow: -1.45,
+          recoilIdx: -1,
+          event: "backscatter_exit"
+        });
+      }
+
+      sim.microIons.push({
+        waypoints,
+        t: 0,
+        speed: canBackscatter ? 1.45 : 1.15,
+        mode: canBackscatter ? "backscatter" : "cascade",
+        triggeredSteps: {}
+      });
+    }
+
+    function updateMicroSystem(dt) {
+      if (state.annealAnimating) {
+        // 放慢退火與置換動畫速度（約 2.8~4.5 秒），讓「摻雜進位 → 原矽原子被擠出向上遷至表面」一目了然
+        const speed = state.annealMode === "spike" ? 0.36 : state.annealMode === "rta" ? 0.27 : 0.22;
+        state.annealProgress = clamp(state.annealProgress + dt * speed, 0, 1);
+        if (state.annealProgress >= 1) {
+          state.annealAnimating = false;
+          updateTelemetryUI();
+        } else {
+          updateAnnealMetrics();
+        }
+      }
+
+      // 遞減矽原子被撞飛的瞬時反衝計時器
+      for (let i = 0; i < sim.siAtoms.length; i++) {
+        if (sim.siAtoms[i].knockTimer > 0) {
+          sim.siAtoms[i].knockTimer = Math.max(0, sim.siAtoms[i].knockTimer - dt * 1.4);
+        }
+      }
+
+      // 未退火時持續發射離子轟擊晶圓
+      if (state.annealMode === "none" && isBFieldMatched()) {
+        sim.spawnMicroTimer -= dt;
+        if (sim.spawnMicroTimer <= 0) {
+          sim.spawnMicroTimer = 0.28;
+          spawnRealisticMicroIon();
+        }
+      }
+
+      for (let i = sim.microIons.length - 1; i >= 0; i--) {
+        const mion = sim.microIons[i];
+        mion.t += dt * mion.speed;
+
+        const segCount = mion.waypoints.length - 1;
+        const exactSeg = clamp(mion.t, 0, 1) * segCount;
+        const segIdx = Math.min(segCount, Math.ceil(exactSeg));
+
+        // 當離子抵達某個核碰撞轉折點時，觸發「撞飛矽原子 (Knock-on Recoil)」與火花！
+        for (let s = 1; s <= segIdx; s++) {
+          if (!mion.triggeredSteps[s]) {
+            mion.triggeredSteps[s] = true;
+            const wp = mion.waypoints[s];
+            if (wp && wp.recoilIdx >= 0 && sim.siAtoms[wp.recoilIdx]) {
+              const atom = sim.siAtoms[wp.recoilIdx];
+              atom.knockTimer = 1.0;
+              atom.damageMag = clamp(Math.max(atom.damageMag, 0.72), 0, 1.0);
+              sim.recoilSparks.push({ uCol: wp.uCol, uRow: wp.uRow, t: 0 });
+            }
+          }
+        }
+
+        if (mion.t >= 1.15) {
+          sim.microIons.splice(i, 1);
+        }
+      }
+
+      for (let i = sim.recoilSparks.length - 1; i >= 0; i--) {
+        sim.recoilSparks[i].t += dt * 3.2;
+        if (sim.recoilSparks[i].t >= 1) {
+          sim.recoilSparks.splice(i, 1);
+        }
+      }
+    }
+
+    function drawMicroSystem(w, h) {
+      ctxMicro.clearRect(0, 0, w, h);
+      const phys = calcPhysics();
+      const sp = phys.sp;
+      const an = phys.an;
+      const prog = state.annealProgress;
+
+      const surfY = 74;
+      const subH = h - surfY - 12;
+      const leftMargin = 26;
+      const colStep = (w - 52) / (GRID_COLS - 1);
+      const gridTopY = surfY + 18;
+      const rowStep = (subH - 34) / (GRID_ROWS - 1);
+
+      const uToPx = (uCol, uRow) => ({
+        x: leftMargin + uCol * colStep,
+        y: uRow >= 0 ? (gridTopY + uRow * rowStep) : (surfY + uRow * 44)
+      });
+
+      // 1. 退火熱場背光
+      if (prog > 0 && state.annealMode !== "none") {
+        const grad = ctxMicro.createLinearGradient(0, surfY, 0, h);
+        grad.addColorStop(0, an.glowColor);
+        grad.addColorStop(1, "rgba(16, 185, 129, 0.06)");
+        ctxMicro.fillStyle = grad;
+        ctxMicro.fillRect(14, surfY, w - 28, subH);
+      }
+
+      // 2. 矽基板外框與表層非晶矽區標示
+      ctxMicro.fillStyle = "rgba(15, 23, 42, 0.72)";
+      ctxMicro.strokeStyle = "#334155";
+      ctxMicro.lineWidth = 1.5;
+      ctxMicro.fillRect(14, surfY, w - 28, subH);
+      ctxMicro.strokeRect(14, surfY, w - 28, subH);
+
+      const maskLeftEnd = leftMargin + 2.55 * colStep;
+      const maskRightStart = leftMargin + 11.45 * colStep;
+
+      // 2b. 保護氧化層 (Screen Oxide ~150 Å SiO2) — 覆蓋於矽晶圓開口表面 (CH05 Fig. 5.8)
+      const oxideH = 7;
+      ctxMicro.fillStyle = "rgba(34, 211, 238, 0.24)";
+      ctxMicro.strokeStyle = "#22d3ee";
+      ctxMicro.lineWidth = 1.2;
+      ctxMicro.fillRect(maskLeftEnd, surfY - oxideH, maskRightStart - maskLeftEnd, oxideH);
+      ctxMicro.strokeRect(maskLeftEnd, surfY - oxideH, maskRightStart - maskLeftEnd, oxideH);
+      ctxMicro.fillStyle = "#67e8f9";
+      ctxMicro.font = "bold 9.5px sans-serif";
+      ctxMicro.textAlign = "right";
+      ctxMicro.fillText("保護氧化層 Screen Oxide (150 Å)", maskRightStart - 4, surfY - oxideH - 3);
+
+      // 非晶矽層高度隨 SPER 波前由下往上修復而縮減
+      const remainingAmorphFactor = clamp(1 - prog * 1.15, 0, 1);
+      if (phys.amorphNm > 0 && remainingAmorphFactor > 0.04) {
+        const amorphPx = clamp((phys.amorphNm / phys.latDepth) * (subH - 16), 24, subH * 0.68) * remainingAmorphFactor;
+        const winX1 = leftMargin + 2.5 * colStep;
+        const winX2 = leftMargin + 11.5 * colStep;
+        ctxMicro.fillStyle = "rgba(251, 146, 60, 0.16)";
+        ctxMicro.fillRect(winX1, surfY, winX2 - winX1, amorphPx);
+        ctxMicro.strokeStyle = "rgba(251, 146, 60, 0.55)";
+        ctxMicro.setLineDash([4, 3]);
+        ctxMicro.strokeRect(winX1, surfY, winX2 - winX1, amorphPx);
+        ctxMicro.setLineDash([]);
+
+        ctxMicro.fillStyle = "#fdba74";
+        ctxMicro.font = "bold 10.5px sans-serif";
+        ctxMicro.textAlign = "right";
+        ctxMicro.fillText(`非晶矽層 a-Si (${Math.round(phys.amorphNm * remainingAmorphFactor)} nm)`, winX2 - 6, surfY + amorphPx - 6);
+      }
+
+      // 3. 左右兩側光阻遮罩 (Photoresist Mask) 與停留在光阻內的雜質 (Dopant in PR)
+      const maskH = 46;
+      ctxMicro.fillStyle = "#312e81";
+      ctxMicro.strokeStyle = "#6366f1";
+      ctxMicro.lineWidth = 1.6;
+      ctxMicro.beginPath();
+      ctxMicro.roundRect(14, surfY - maskH, maskLeftEnd - 14, maskH, [6, 6, 0, 0]);
+      ctxMicro.fill();
+      ctxMicro.stroke();
+
+      ctxMicro.beginPath();
+      ctxMicro.roundRect(maskRightStart, surfY - maskH, w - 14 - maskRightStart, maskH, [6, 6, 0, 0]);
+      ctxMicro.fill();
+      ctxMicro.stroke();
+
+      // 繪製被光阻攔截停在 PR 內的離子 (Dopant in PR)
+      sim.prDopants.forEach((pd) => {
+        const px = leftMargin + pd.uCol * colStep;
+        const py = (surfY - maskH) + pd.penRatio * (maskH - 6);
+        ctxMicro.fillStyle = sp.color + "cc";
+        ctxMicro.beginPath();
+        ctxMicro.arc(px, py, 2.5, 0, Math.PI * 2);
+        ctxMicro.fill();
+      });
+
+      ctxMicro.fillStyle = "#e0e7ff";
+      ctxMicro.font = "bold 10.5px sans-serif";
+      ctxMicro.textAlign = "center";
+      ctxMicro.fillText("光阻 PR (攔截離子)", (14 + maskLeftEnd) * 0.5, surfY - maskH + 14);
+      ctxMicro.fillText("光阻 PR (攔截離子)", (maskRightStart + w - 14) * 0.5, surfY - maskH + 14);
+
+      // 4. 若 7° 傾角且未開啟晶圓旋轉，繪製左側「光阻陰影區」
+      const shadowColsDraw = getShadowCols();
+      if (shadowColsDraw > 0) {
+        const shadowW = shadowColsDraw * colStep;
+        ctxMicro.fillStyle = "rgba(244, 63, 94, 0.16)";
+        ctxMicro.beginPath();
+        ctxMicro.moveTo(maskLeftEnd, surfY - maskH);
+        ctxMicro.lineTo(maskLeftEnd, surfY + subH - 18);
+        ctxMicro.lineTo(maskLeftEnd + shadowW, surfY + subH - 18);
+        ctxMicro.closePath();
+        ctxMicro.fill();
+
+        ctxMicro.fillStyle = "#fda4af";
+        ctxMicro.font = "bold 10px sans-serif";
+        ctxMicro.textAlign = "left";
+        ctxMicro.fillText("⚠️ 光阻陰影區", maskLeftEnd + 4, surfY + 14);
+      }
+
+      // 5. SPER 固相磊晶再生波前位置（多預留 4 格行程讓最上排被踢出的矽原子也能完整遷至晶圓表面）
+      const sperFrontRow = GRID_ROWS - prog * (GRID_ROWS + 4.0);
+
+      // 5b. 預先分配 1 對 1 置換格位：依最終目標活化率固定配對，避免動畫中途瞬間跳變
+      const targetActRatio = state.annealMode === "none" ? 0 : (an.actTarget / 100) * state.capRatio;
+      const diffScale = (an.diffNm * sp.diffFactor) / 62.0;
+      const claimedSites = new Set();
+      const replacedSiteMap = new Map();
+
+      const dopantPlans = sim.dopants.map((dop, i) => {
+        const willActivate = state.annealMode !== "none" && prog > 0.005 && (i / sim.dopants.length) < targetActRatio;
+        let destR = dop.subRow;
+        let destC = dop.subCol;
+
+        if (state.annealMode === "rta" || state.annealMode === "furnace") {
+          destR = clamp(Math.round(dop.subRow + dop.diffRowDir * diffScale * 2.25), 0, GRID_ROWS - 1);
+          destC = clamp(Math.round(dop.subCol + dop.diffColDir * diffScale * 2.15), 0, GRID_COLS - 1);
+        }
+
+        if (willActivate) {
+          let chosenIdx = destR * GRID_COLS + destC;
+          if (claimedSites.has(chosenIdx)) {
+            let bestDist = 999;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                const rr = destR + dr;
+                const cc = destC + dc;
+                if (rr >= 0 && rr < GRID_ROWS && cc >= 0 && cc < GRID_COLS) {
+                  const candIdx = rr * GRID_COLS + cc;
+                  if (!claimedSites.has(candIdx)) {
+                    const d = Math.hypot(dr, dc);
+                    if (d < bestDist) {
+                      bestDist = d;
+                      chosenIdx = candIdx;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          claimedSites.add(chosenIdx);
+          destR = Math.floor(chosenIdx / GRID_COLS);
+          destC = chosenIdx % GRID_COLS;
+
+          // 嚴格隨 SPER 波前由下往上掃過該列，觸發摻雜進位 (snapU) 與原矽原子向上排擠 (ejectU)
+          const snapU = clamp((destR + 0.7 - sperFrontRow) / 1.1, 0, 1);
+          const ejectU = clamp((destR + 0.45 - sperFrontRow) / 3.8, 0, 1);
+          replacedSiteMap.set(chosenIdx, { snapU, ejectU, destR, destC });
+
+          return { dop, isActivated: snapU > 0.48, willActivate: true, destR, destC, snapU, ejectU, chosenIdx };
+        }
+
+        return { dop, isActivated: false, willActivate: false, destR, destC, snapU: 0, ejectU: 0, chosenIdx: -1 };
+      });
+
+      // 計算每個矽晶格點狀態（包含反衝錯位、SPER 復位，以及是否已被摻雜原子置換取代）
+      const atomPositions = sim.siAtoms.map((atom) => {
+        const idx = atom.r * GRID_COLS + atom.c;
+        const rep = replacedSiteMap.get(idx);
+        const idealX = leftMargin + atom.c * colStep;
+        const idealY = gridTopY + atom.r * rowStep;
+
+        let localRepair = 0;
+        if (prog > 0) {
+          localRepair = clamp((atom.r - sperFrontRow + 0.8) / 1.1, 0, 1);
+          localRepair *= (an.sperTarget / 100);
+        }
+
+        const isSubstituted = Boolean(rep && rep.snapU > 0.55);
+        const knockBoost = atom.knockTimer * 0.55;
+        const residualDamage = isSubstituted
+          ? 0
+          : clamp(atom.damageMag * (1 - localRepair) + knockBoost * (1 - localRepair), 0, 1.3);
+        const shiftPx = residualDamage * (atom.isAmorphous ? 7.8 : 6.0);
+        const jitterX = residualDamage > 0.05 ? Math.sin(state.time * 4 + atom.phase) * 0.8 : 0;
+        const jitterY = residualDamage > 0.05 ? Math.cos(state.time * 3.5 + atom.phase) * 0.8 : 0;
+
+        return {
+          ...atom,
+          idealX,
+          idealY,
+          x: isSubstituted ? idealX : idealX + atom.dxUnit * shiftPx + jitterX,
+          y: isSubstituted ? idealY : idealY + atom.dyUnit * shiftPx + jitterY,
+          residualDamage,
+          repaired: localRepair > 0.75 && atom.damageMag > 0.1,
+          isSubstituted,
+          rep
+        };
+      });
+
+      // 6. 繪製矽晶格 4 價共價鍵連線網格（已被置換的格位直接與周圍矽原子連上翠綠共價鍵）
+      for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < GRID_COLS; c++) {
+          const idx = r * GRID_COLS + c;
+          const a = atomPositions[idx];
+
+          if (c < GRID_COLS - 1) {
+            const b = atomPositions[idx + 1];
+            const pairDmg = Math.max(a.residualDamage, b.residualDamage);
+            const hasSub = a.isSubstituted || b.isSubstituted;
+            if (pairDmg < 0.35 || hasSub) {
+              ctxMicro.strokeStyle = hasSub
+                ? "rgba(16, 185, 129, 0.68)"
+                : (a.repaired || b.repaired ? "rgba(16, 185, 129, 0.45)" : "rgba(56, 189, 248, 0.28)");
+              ctxMicro.lineWidth = hasSub ? 1.6 : (a.repaired || b.repaired ? 1.4 : 1.1);
+              ctxMicro.beginPath();
+              ctxMicro.moveTo(a.x, a.y);
+              ctxMicro.lineTo(b.x, b.y);
+              ctxMicro.stroke();
+            } else if (pairDmg < 0.72) {
+              ctxMicro.strokeStyle = "rgba(251, 146, 60, 0.28)";
+              ctxMicro.setLineDash([2, 3]);
+              ctxMicro.beginPath();
+              ctxMicro.moveTo(a.x, a.y);
+              ctxMicro.lineTo(b.x, b.y);
+              ctxMicro.stroke();
+              ctxMicro.setLineDash([]);
+            }
+          }
+
+          if (r < GRID_ROWS - 1) {
+            const d = atomPositions[idx + GRID_COLS];
+            const pairDmg = Math.max(a.residualDamage, d.residualDamage);
+            const hasSub = a.isSubstituted || d.isSubstituted;
+            if (pairDmg < 0.35 || hasSub) {
+              ctxMicro.strokeStyle = hasSub
+                ? "rgba(16, 185, 129, 0.68)"
+                : (a.repaired || d.repaired ? "rgba(16, 185, 129, 0.45)" : "rgba(56, 189, 248, 0.28)");
+              ctxMicro.lineWidth = hasSub ? 1.6 : (a.repaired || d.repaired ? 1.4 : 1.1);
+              ctxMicro.beginPath();
+              ctxMicro.moveTo(a.x, a.y);
+              ctxMicro.lineTo(d.x, d.y);
+              ctxMicro.stroke();
+            }
+          }
+        }
+      }
+
+      // 7. 繪製矽原子、空缺環，以及收集「被摻雜原子替換後往表層排擠的多餘矽原子」
+      const ejectedSiDrawList = [];
+      let movingSiCount = 0;
+      let settledSiCount = 0;    // 已併入表面
+      let recombinedSiCount = 0; // 已與空缺復合
+
+      atomPositions.forEach((a) => {
+        if (a.rep && a.rep.ejectU > 0.02) {
+          // Kick-out：被踢出的 Si 自間隙，一半擴散至表面 (表面為匯)，一半就近與空缺復合
+          const toSurface = ((a.r + a.c) % 2) === 0;
+          ejectedSiDrawList.push({ a, ej: a.rep.ejectU, toSurface });
+          if (a.rep.ejectU < 0.99) movingSiCount++;
+          else if (toSurface) settledSiCount++;
+          else recombinedSiCount++;
+          return;
+        }
+
+        if (a.residualDamage > 0.28) {
+          ctxMicro.strokeStyle = "rgba(251, 146, 60, 0.45)";
+          ctxMicro.setLineDash([2, 2]);
+          ctxMicro.lineWidth = 1;
+          ctxMicro.beginPath();
+          ctxMicro.arc(a.idealX, a.idealY, 3.3, 0, Math.PI * 2);
+          ctxMicro.stroke();
+          ctxMicro.setLineDash([]);
+
+          ctxMicro.fillStyle = a.knockTimer > 0.2 ? "#fde047" : "#fb923c";
+          ctxMicro.beginPath();
+          ctxMicro.arc(a.x, a.y, a.knockTimer > 0.2 ? 4.3 : 3.6, 0, Math.PI * 2);
+          ctxMicro.fill();
+        } else {
+          ctxMicro.fillStyle = a.repaired ? "#34d399" : "#38bdf8";
+          ctxMicro.beginPath();
+          ctxMicro.arc(a.x, a.y, 3.5, 0, Math.PI * 2);
+          ctxMicro.fill();
+        }
+      });
+
+      // 8. 繪製摻雜原子：未退火卡在間隙 -> 退火精準替換該晶格點矽原子（顯示 B/P/As/Sb）並釋放載子 (h+ / e-)
+      const isPType = state.species === "B";
+
+      dopantPlans.forEach((plan) => {
+        const { dop, isActivated, destR, destC, snapU } = plan;
+        const curCol = dop.interCol + (destC - dop.interCol) * snapU;
+        const curRow = dop.interRow + (destR - dop.interRow) * snapU;
+
+        const px = clamp(leftMargin + curCol * colStep, 22, w - 22);
+        const py = clamp(gridTopY + curRow * rowStep, surfY + 8, h - 18);
+
+        if (isActivated && (state.annealMode === "rta" || state.annealMode === "furnace") && prog > 0.2) {
+          const origX = leftMargin + dop.subCol * colStep;
+          const origY = gridTopY + dop.subRow * rowStep;
+          if (Math.hypot(px - origX, py - origY) > 6) {
+            ctxMicro.strokeStyle = state.annealMode === "furnace"
+              ? "rgba(244, 63, 94, 0.45)"
+              : "rgba(245, 158, 11, 0.42)";
+            ctxMicro.setLineDash([2, 2]);
+            ctxMicro.lineWidth = 1.1;
+            ctxMicro.beginPath();
+            ctxMicro.moveTo(origX, origY);
+            ctxMicro.lineTo(px, py);
+            ctxMicro.stroke();
+            ctxMicro.setLineDash([]);
+          }
+        }
+
+        if (isActivated) {
+          const pulse = 1 + Math.sin(state.time * 4 + dop.pulsePhase) * 0.14;
+          ctxMicro.fillStyle = "rgba(16, 185, 129, 0.25)";
+          ctxMicro.beginPath();
+          ctxMicro.arc(px, py, 8.8 * pulse, 0, Math.PI * 2);
+          ctxMicro.fill();
+
+          ctxMicro.fillStyle = "#10b981";
+          ctxMicro.strokeStyle = "#ecfdf5";
+          ctxMicro.lineWidth = 1.3;
+          ctxMicro.beginPath();
+          ctxMicro.arc(px, py, 5.6, 0, Math.PI * 2);
+          ctxMicro.fill();
+          ctxMicro.stroke();
+
+          ctxMicro.fillStyle = "#042f2e";
+          ctxMicro.font = "bold 7.5px sans-serif";
+          ctxMicro.textAlign = "center";
+          ctxMicro.textBaseline = "middle";
+          ctxMicro.fillText(state.species, px, py + 0.5);
+          ctxMicro.textBaseline = "alphabetic";
+
+          const orbitAngle = state.time * 3.2 + dop.carrierPhase;
+          const cx = px + Math.cos(orbitAngle) * 10.5;
+          const cy = py + Math.sin(orbitAngle) * 8.2;
+          if (isPType) {
+            ctxMicro.strokeStyle = "#fb7185";
+            ctxMicro.lineWidth = 1.6;
+            ctxMicro.beginPath();
+            ctxMicro.arc(cx, cy, 2.8, 0, Math.PI * 2);
+            ctxMicro.stroke();
+          } else {
+            ctxMicro.fillStyle = "#38bdf8";
+            ctxMicro.beginPath();
+            ctxMicro.arc(cx, cy, 2.6, 0, Math.PI * 2);
+            ctxMicro.fill();
+          }
+        } else {
+          ctxMicro.fillStyle = "#facc15";
+          ctxMicro.strokeStyle = "#422006";
+          ctxMicro.lineWidth = 1;
+          ctxMicro.beginPath();
+          ctxMicro.arc(px, py, 4.2, 0, Math.PI * 2);
+          ctxMicro.fill();
+          ctxMicro.stroke();
+        }
+      });
+
+      // 8b. 最上層繪製：被摻雜「踢出」的矽自間隙 Si_i (Kick-out 機制)
+      //     擴散至表面併入，或就近與空缺復合 (Frenkel 對湮滅)；過剩的 Si_i 也是 TED 的來源
+      const vacancyList = atomPositions.filter(
+        (p) => p.damageMag > 0.3 && !p.isSubstituted && !(p.rep && p.rep.ejectU > 0.02)
+      );
+
+      ejectedSiDrawList.forEach(({ a, ej, toSurface }) => {
+        const isSettled = ej >= 0.99;
+        if (isSettled && !toSurface) return; // 已與空缺復合，原子消失
+        const easeEj = ej < 0.5 ? 2 * ej * ej : 1 - Math.pow(-2 * ej + 2, 2) / 2;
+
+        let surfTargetX;
+        let surfTargetY;
+        if (toSurface) {
+          surfTargetX = clamp(a.idealX + ((a.r % 3) - 1) * 7.5, 22, w - 22);
+          surfTargetY = surfY + 4.5 - (a.r % 2) * 4.5;
+        } else {
+          let best = null;
+          let bestD = 1e9;
+          for (let k = 0; k < vacancyList.length; k++) {
+            const v = vacancyList[k];
+            const dd = Math.hypot(v.idealX - a.idealX, v.idealY - a.idealY);
+            if (dd < bestD) { bestD = dd; best = v; }
+          }
+          surfTargetX = best ? best.idealX : a.idealX + colStep * 0.5;
+          surfTargetY = best ? best.idealY : a.idealY - rowStep * 0.5;
+        }
+
+        const wiggle = Math.sin(ej * Math.PI * 3 + a.phase) * 8.0 * (1 - ej);
+        const ejX = a.idealX + (surfTargetX - a.idealX) * easeEj + wiggle;
+        const ejY = a.idealY + (surfTargetY - a.idealY) * easeEj;
+        const fadeA = toSurface ? 1 : clamp((1 - ej) / 0.3, 0, 1);
+
+        ctxMicro.save();
+        ctxMicro.globalAlpha = fadeA;
+
+        ctxMicro.save();
+        ctxMicro.strokeStyle = isSettled ? "rgba(125, 211, 252, 0.22)" : "rgba(125, 211, 252, 0.78)";
+        ctxMicro.setLineDash([3, 2.5]);
+        ctxMicro.lineWidth = isSettled ? 1.0 : 1.5;
+        ctxMicro.beginPath();
+        ctxMicro.moveTo(a.idealX, a.idealY - 6);
+        ctxMicro.lineTo(ejX, ejY + 5);
+        ctxMicro.stroke();
+        ctxMicro.restore();
+
+        if (!isSettled) {
+          ctxMicro.fillStyle = "rgba(56, 189, 248, 0.36)";
+          ctxMicro.beginPath();
+          ctxMicro.arc(ejX, ejY, 8.8, 0, Math.PI * 2);
+          ctxMicro.fill();
+
+          if (toSurface) {
+            ctxMicro.strokeStyle = "#e0f2fe";
+            ctxMicro.lineWidth = 1.4;
+            ctxMicro.beginPath();
+            ctxMicro.moveTo(ejX, ejY - 6);
+            ctxMicro.lineTo(ejX, ejY - 12);
+            ctxMicro.moveTo(ejX - 3, ejY - 9);
+            ctxMicro.lineTo(ejX, ejY - 12);
+            ctxMicro.lineTo(ejX + 3, ejY - 9);
+            ctxMicro.stroke();
+          }
+        } else {
+          ctxMicro.fillStyle = "rgba(56, 189, 248, 0.22)";
+          ctxMicro.beginPath();
+          ctxMicro.arc(ejX, ejY, 6.8, 0, Math.PI * 2);
+          ctxMicro.fill();
+        }
+
+        const rSi = isSettled ? 4.6 : 5.2;
+        ctxMicro.fillStyle = isSettled ? "#bae6fd" : "#e0f2fe";
+        ctxMicro.strokeStyle = "#0284c7";
+        ctxMicro.lineWidth = 1.5;
+        ctxMicro.beginPath();
+        ctxMicro.arc(ejX, ejY, rSi, 0, Math.PI * 2);
+        ctxMicro.fill();
+        ctxMicro.stroke();
+
+        ctxMicro.fillStyle = "#0369a1";
+        ctxMicro.font = "bold 6.5px sans-serif";
+        ctxMicro.textAlign = "center";
+        ctxMicro.textBaseline = "middle";
+        ctxMicro.fillText("Si", ejX, ejY + 0.5);
+        ctxMicro.textBaseline = "alphabetic";
+        ctxMicro.restore();
+
+        // 與空缺復合時的湮滅閃光
+        if (!toSurface && ej > 0.8) {
+          const kf = (ej - 0.8) / 0.2;
+          ctxMicro.strokeStyle = `rgba(251, 146, 60, ${1 - kf})`;
+          ctxMicro.lineWidth = 1.6;
+          ctxMicro.beginPath();
+          ctxMicro.arc(ejX, ejY, 6 + kf * 10, 0, Math.PI * 2);
+          ctxMicro.stroke();
+        }
+      });
+
+      // 8c. 在中央開口上方清楚顯示排擠矽原子即時數量與去向膠囊標籤
+      if (movingSiCount > 0 || settledSiCount > 0 || recombinedSiCount > 0) {
+        const pillText = movingSiCount > 0
+          ? `Kick-out：Si 自間隙遷移中 ${movingSiCount}・併入表面 ${settledSiCount}・與空缺復合 ${recombinedSiCount}`
+          : `Kick-out 完成：${settledSiCount} 顆 Si 併入表面・${recombinedSiCount} 顆與空缺復合`;
+        ctxMicro.save();
+        ctxMicro.font = "bold 10.5px sans-serif";
+        const textW = ctxMicro.measureText(pillText).width;
+        const pillW = textW + 18;
+        const pillX = w * 0.5 - pillW * 0.5;
+        const pillY = 34;
+        ctxMicro.fillStyle = "rgba(9, 16, 32, 0.90)";
+        ctxMicro.strokeStyle = movingSiCount > 0 ? "#38bdf8" : "#0ea5e9";
+        ctxMicro.lineWidth = 1.2;
+        ctxMicro.beginPath();
+        ctxMicro.roundRect(pillX, pillY, pillW, 20, 10);
+        ctxMicro.fill();
+        ctxMicro.stroke();
+
+        ctxMicro.fillStyle = "#e0f2fe";
+        ctxMicro.textAlign = "center";
+        ctxMicro.fillText(pillText, w * 0.5, pillY + 13.5);
+        ctxMicro.restore();
+      }
+
+      // 9. SPER 固相磊晶再生波前推進線（僅在掃過矽晶格範圍內顯示）
+      if (state.annealAnimating && sperFrontRow >= -0.2 && sperFrontRow <= GRID_ROWS - 0.1) {
+        const waveY = clamp(gridTopY + sperFrontRow * rowStep, surfY + 8, gridTopY + (GRID_ROWS - 1) * rowStep);
+        ctxMicro.strokeStyle = "#10b981";
+        ctxMicro.lineWidth = 2.4;
+        ctxMicro.beginPath();
+        ctxMicro.moveTo(maskLeftEnd, waveY);
+        ctxMicro.lineTo(maskRightStart, waveY);
+        ctxMicro.stroke();
+
+        ctxMicro.fillStyle = "#6ee7b7";
+        ctxMicro.font = "bold 11px sans-serif";
+        ctxMicro.textAlign = "center";
+        ctxMicro.fillText(phys.amorphNm > 0 ? "▲ SPER 固相磊晶再生波前（非晶層由界面向表面再結晶，摻雜進入矽格位）" : "▲ 缺陷修復波前（點缺陷復合，摻雜踢出 Si 並置換入位）", w * 0.5, waveY - 6);
+      }
+
+      if (state.annealMode === "furnace" && prog > 0.5 && phys.diffMax >= 20) {
+        ctxMicro.fillStyle = "#fda4af";
+        ctxMicro.font = "bold 10.5px sans-serif";
+        ctxMicro.textAlign = "center";
+        ctxMicro.fillText("⚠️ 過度熱擴散：摻雜原子橫向侵入光阻下方 (易引發短通道效應)", w * 0.5, h - 22);
+      }
+
+      // 10. 全域入射離子束方向箭頭 (涵蓋光阻與中央開口)
+      const tiltRad = (state.tilt * Math.PI) / 180;
+      const beamCenterX = w * 0.5;
+      ctxMicro.strokeStyle = sp.color + "aa";
+      ctxMicro.lineWidth = 1.6;
+      for (let b = -3; state.annealMode === "none" && b <= 3; b++) { // 退火期間離子束已關閉
+        const bx2 = beamCenterX + b * 56;
+        const by2 = (b <= -2 || b >= 2) ? (surfY - maskH - 4) : (surfY - oxideH - 14);
+        const bx1 = bx2 - Math.sin(tiltRad) * 24;
+        const by1 = by2 - Math.cos(tiltRad) * 24;
+        ctxMicro.beginPath();
+        ctxMicro.moveTo(bx1, by1);
+        ctxMicro.lineTo(bx2, by2);
+        ctxMicro.stroke();
+      }
+      const titleText = state.annealMode !== "none"
+        ? `退火中：${an.name}（離子束已關閉，僅由熱能驅動修復）`
+        : (state.tilt === 0
+          ? "0° 垂直全域轟擊 (通道離子沿直線長驅直入 S ≈ Se)"
+          : `${state.tilt.toFixed(1)}° 傾角全域轟擊 (${state.waferRotation ? "4-Step 晶圓旋轉" : "無旋轉"})`);
+      ctxMicro.font = "bold 11px sans-serif";
+      const titleW = ctxMicro.measureText(titleText).width;
+      ctxMicro.fillStyle = "rgba(7, 13, 26, 0.88)";
+      ctxMicro.fillRect(beamCenterX - titleW / 2 - 8, 3, titleW + 16, 17);
+      ctxMicro.fillStyle = "#e2e8f0";
+      ctxMicro.textAlign = "center";
+      ctxMicro.fillText(titleText, beamCenterX, 15);
+
+      // 晶格示意深度比例尺
+      ctxMicro.fillStyle = "#64748b";
+      ctxMicro.font = "10px sans-serif";
+      ctxMicro.textAlign = "left";
+      ctxMicro.fillText(`晶格示意深度 0 – ${phys.latDepth} nm`, 22, h - 16);
+
+      // 11. 繪製真實核碰撞折線散射軌跡與飛行中的離子
+      sim.microIons.forEach((mion) => {
+        const pts = mion.waypoints.map((wp) => uToPx(wp.uCol, wp.uRow));
+        const segCount = pts.length - 1;
+        const exactSeg = clamp(mion.t, 0, 1) * segCount;
+        const segIdx = Math.min(segCount - 1, Math.floor(exactSeg));
+        const segFrac = exactSeg - segIdx;
+
+        // 繪製已走過的折線散射尾跡
+        ctxMicro.save();
+        ctxMicro.strokeStyle = mion.mode === "channeling"
+          ? "#34d399"
+          : mion.mode === "backscatter"
+            ? "#fb7185"
+            : sp.color + "bb";
+        ctxMicro.lineWidth = mion.mode === "channeling" ? 2.0 : 1.5;
+        if (mion.mode === "backscatter") ctxMicro.setLineDash([3, 2]);
+        ctxMicro.beginPath();
+        ctxMicro.moveTo(pts[0].x, pts[0].y);
+        for (let s = 1; s <= segIdx; s++) {
+          ctxMicro.lineTo(pts[s].x, pts[s].y);
+        }
+        const curX = pts[segIdx].x + (pts[segIdx + 1].x - pts[segIdx].x) * segFrac;
+        const curY = pts[segIdx].y + (pts[segIdx + 1].y - pts[segIdx].y) * segFrac;
+        ctxMicro.lineTo(curX, curY);
+        ctxMicro.stroke();
+        ctxMicro.restore();
+
+        // 繪製離子本體
+        ctxMicro.fillStyle = mion.mode === "backscatter" ? "#fb7185" : sp.color;
+        ctxMicro.beginPath();
+        ctxMicro.arc(curX, curY, 3.6, 0, Math.PI * 2);
+        ctxMicro.fill();
+      });
+
+      // 核碰撞擊出火花 (Knock-on Recoil Flash)
+      sim.recoilSparks.forEach((spk) => {
+        const pt = uToPx(spk.uCol, spk.uRow);
+        ctxMicro.strokeStyle = `rgba(250, 204, 21, ${1 - spk.t})`;
+        ctxMicro.lineWidth = 1.6;
+        ctxMicro.beginPath();
+        ctxMicro.arc(pt.x, pt.y, 2.5 + spk.t * 8.5, 0, Math.PI * 2);
+        ctxMicro.stroke();
+      });
+    }
+
+    function updateBeamSystem(dt) {
+      if (!state.pfsOn && isBFieldMatched()) {
+        state.waferCharge = clamp(state.waferCharge + dt * 0.45, 0, 1.0);
+      } else {
+        state.waferCharge = clamp(state.waferCharge - dt * 1.1, 0, 1.0);
+      }
+
+      sim.spawnBeamTimer -= dt;
+      if (sim.spawnBeamTimer <= 0) {
+        spawnBeamIon();
+        sim.spawnBeamTimer = 0.085;
+      }
+
+      const beamDim = syncCanvasResolution(canvasBeam, ctxBeam, 800, 290);
+      const geo = getBeamGeometry(beamDim.w, beamDim.h);
+      const targetRFactor = getTargetRFactor();
+
+      for (let i = sim.beamIons.length - 1; i >= 0; i--) {
+        const ion = sim.beamIons[i];
+        const speed = ion.t > 0.56 ? (0.48 + (state.energy / 200) * 0.45) : 0.48;
+        ion.t += dt * speed;
+
+        let rFactor = targetRFactor;
+        if (ion.kind === "light") rFactor = 0.64;
+        else if (ion.kind === "heavy") rFactor = 1.38;
+
+        if (ion.t >= 0.56 && !ion.checkedExit) {
+          ion.checkedExit = true;
+          const trace = traceMagnetPath(geo, rFactor, ion.laneOffset * 0.45);
+          if (trace.status !== "pass") {
+            sim.beamSparks.push({ x: trace.endPt.x, y: trace.endPt.y, t: 0 });
+            sim.beamIons.splice(i, 1);
+            continue;
+          }
+        }
+
+        if (ion.t >= 1.0) {
+          sim.beamIons.splice(i, 1);
+        }
+      }
+
+      for (let i = sim.beamSparks.length - 1; i >= 0; i--) {
+        sim.beamSparks[i].t += dt * 3.0;
+        if (sim.beamSparks[i].t >= 1) sim.beamSparks.splice(i, 1);
+      }
+    }
+
+    function drawBeamSystem(w, h) {
+      ctxBeam.clearRect(0, 0, w, h);
+      const sp = SPECIES_DB[state.species];
+      const geo = getBeamGeometry(w, h);
+      const { srcX, srcY, magEntryX, magEntryY, turnR, slitX, exitY, postX1, postX2, waferX, ductHalfW, slitHalfGap } = geo;
+
+      // 1. 連續真空飛行導管
+      ctxBeam.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctxBeam.strokeStyle = "#334155";
+      ctxBeam.lineWidth = 2;
+      ctxBeam.fillRect(magEntryX - ductHalfW, magEntryY, ductHalfW * 2, srcY - magEntryY - 14);
+      ctxBeam.strokeRect(magEntryX - ductHalfW, magEntryY, ductHalfW * 2, srcY - magEntryY - 14);
+
+      // 90° 磁場分析扇形導管
+      const arcCx = slitX;
+      const arcCy = magEntryY;
+      ctxBeam.beginPath();
+      ctxBeam.arc(arcCx, arcCy, turnR + ductHalfW, Math.PI, Math.PI * 1.5, false);
+      ctxBeam.arc(arcCx, arcCy, Math.max(12, turnR - ductHalfW), Math.PI * 1.5, Math.PI, true);
+      ctxBeam.closePath();
+      ctxBeam.fillStyle = "rgba(56, 189, 248, 0.10)";
+      ctxBeam.fill();
+      ctxBeam.strokeStyle = "#38bdf8";
+      ctxBeam.lineWidth = 2;
+      ctxBeam.stroke();
+
+      // 水平後加速與靶室導管
+      ctxBeam.fillStyle = "rgba(15, 23, 42, 0.78)";
+      ctxBeam.strokeStyle = "#334155";
+      ctxBeam.fillRect(slitX, exitY - ductHalfW, waferX - slitX + 20, ductHalfW * 2);
+      ctxBeam.strokeRect(slitX, exitY - ductHalfW, waferX - slitX + 20, ductHalfW * 2);
+
+      // 2. 繪製與離子粒子 100% 鎖定同步的參考虛線軌道
+      const drawTracedDash = (rFactor, color, dash, width) => {
+        const trace = traceMagnetPath(geo, rFactor, 0);
+        ctxBeam.save();
+        ctxBeam.setLineDash(dash);
+        ctxBeam.strokeStyle = color;
+        ctxBeam.lineWidth = width;
+        ctxBeam.beginPath();
+        trace.points.forEach((pt, idx) => {
+          if (idx === 0) ctxBeam.moveTo(pt.x, pt.y);
+          else ctxBeam.lineTo(pt.x, pt.y);
+        });
+        ctxBeam.stroke();
+
+        if (trace.status !== "pass") {
+          ctxBeam.setLineDash([]);
+          ctxBeam.strokeStyle = "#f43f5e";
+          ctxBeam.lineWidth = 2;
+          const r = 4.5;
+          ctxBeam.beginPath();
+          ctxBeam.moveTo(trace.endPt.x - r, trace.endPt.y - r);
+          ctxBeam.lineTo(trace.endPt.x + r, trace.endPt.y + r);
+          ctxBeam.moveTo(trace.endPt.x + r, trace.endPt.y - r);
+          ctxBeam.lineTo(trace.endPt.x - r, trace.endPt.y + r);
+          ctxBeam.stroke();
+        }
+        ctxBeam.restore();
+      };
+
+      drawTracedDash(0.64, "rgba(148, 163, 184, 0.45)", [3, 3], 1.3);
+      drawTracedDash(1.38, "rgba(100, 116, 139, 0.45)", [3, 3], 1.3);
+      const targetRFactor = getTargetRFactor();
+      drawTracedDash(targetRFactor, sp.color + "bb", [5, 3], 2.0);
+
+      // 3. 磁場符號 ⊙ B 與勞倫茲力箭頭
+      const midPt = getMagnetArcPoint(geo, turnR, Math.PI * 0.25, 0);
+      ctxBeam.fillStyle = "#7dd3fc";
+      ctxBeam.font = "bold 11px sans-serif";
+      ctxBeam.textAlign = "left";
+      ctxBeam.fillText("⊙ B 磁場 (朝外)", midPt.x + 28, midPt.y + 8);
+      ctxBeam.fillStyle = "#94a3b8";
+      ctxBeam.font = "10.5px monospace";
+      ctxBeam.fillText("FB = q(v × B)", midPt.x + 28, midPt.y + 22);
+
+      // 4. 解析狹縫 (Resolving Slit)
+      const matched = isBFieldMatched();
+      const bladeH = ductHalfW - slitHalfGap;
+      ctxBeam.fillStyle = matched ? "#10b981" : "#f43f5e";
+      ctxBeam.fillRect(slitX - 3.5, exitY - ductHalfW, 7, bladeH);
+      ctxBeam.fillRect(slitX - 3.5, exitY + slitHalfGap, 7, bladeH);
+      ctxBeam.fillStyle = matched ? "#6ee7b7" : "#fda4af";
+      ctxBeam.font = "bold 10.5px sans-serif";
+      ctxBeam.textAlign = "center";
+      ctxBeam.fillText(matched ? "解析狹縫 (通過)" : "解析狹縫 (阻擋!)", slitX, exitY - ductHalfW - 7);
+
+      // 5. 離子源與 30 keV 引出電極
+      ctxBeam.fillStyle = "#1e1b4b";
+      ctxBeam.strokeStyle = "#818cf8";
+      ctxBeam.lineWidth = 2;
+      ctxBeam.beginPath();
+      ctxBeam.roundRect(srcX - 34, srcY - 14, 68, 28, 8);
+      ctxBeam.fill();
+      ctxBeam.stroke();
+      ctxBeam.fillStyle = "#e0e7ff";
+      ctxBeam.font = "bold 11px sans-serif";
+      ctxBeam.fillText("離子源 Plasma", srcX, srcY + 4);
+
+      const extY = (srcY - 14 + magEntryY) * 0.5;
+      ctxBeam.strokeStyle = "#f59e0b";
+      ctxBeam.lineWidth = 2.5;
+      ctxBeam.beginPath();
+      ctxBeam.moveTo(magEntryX - ductHalfW - 4, extY);
+      ctxBeam.lineTo(magEntryX - 9, extY);
+      ctxBeam.moveTo(magEntryX + 9, extY);
+      ctxBeam.lineTo(magEntryX + ductHalfW + 4, extY);
+      ctxBeam.stroke();
+      ctxBeam.fillStyle = "#fbbf24";
+      ctxBeam.font = "bold 10.5px sans-serif";
+      ctxBeam.textAlign = "right";
+      ctxBeam.fillText("30 keV 引出電極", magEntryX - ductHalfW - 8, extY + 4);
+
+      // 6. 後加速管 (Post-Acceleration Column)
+      ctxBeam.fillStyle = "rgba(168, 85, 247, 0.14)";
+      ctxBeam.strokeStyle = "#a855f7";
+      ctxBeam.lineWidth = 1.8;
+      ctxBeam.beginPath();
+      ctxBeam.roundRect(postX1, exitY - 21, postX2 - postX1, 42, 8);
+      ctxBeam.fill();
+      ctxBeam.stroke();
+
+      for (let k = 1; k <= 4; k++) {
+        const rx = postX1 + ((postX2 - postX1) * k) / 5;
+        ctxBeam.strokeStyle = "rgba(168, 85, 247, 0.45)";
+        ctxBeam.beginPath();
+        ctxBeam.moveTo(rx, exitY - 20);
+        ctxBeam.lineTo(rx, exitY + 20);
+        ctxBeam.stroke();
+      }
+      ctxBeam.fillStyle = "#d8b4fe";
+      ctxBeam.font = "bold 11px sans-serif";
+      ctxBeam.textAlign = "center";
+      ctxBeam.fillText(state.energy > 30 ? `後加速管 (30 → ${state.energy} keV)` : state.energy === 30 ? "直通 (30 keV，無後加速)" : `減速管 (30 → ${state.energy} keV)`, (postX1 + postX2) * 0.5, exitY - 27);
+
+      // 7. PFS 電漿溢流系統 & 晶圓靶台
+      const pfsX = (postX2 + waferX) * 0.5;
+      ctxBeam.fillStyle = state.pfsOn ? "rgba(16, 185, 129, 0.2)" : "rgba(244, 63, 94, 0.2)";
+      ctxBeam.strokeStyle = state.pfsOn ? "#10b981" : "#f43f5e";
+      ctxBeam.beginPath();
+      ctxBeam.roundRect(pfsX - 38, exitY - ductHalfW - 22, 76, 18, 6);
+      ctxBeam.fill();
+      ctxBeam.stroke();
+      ctxBeam.fillStyle = state.pfsOn ? "#6ee7b7" : "#fda4af";
+      ctxBeam.font = "bold 10px sans-serif";
+      ctxBeam.fillText(state.pfsOn ? "PFS 中和 ON" : "PFS 關閉!", pfsX, exitY - ductHalfW - 9);
+
+      if (state.pfsOn) {
+        for (let e = 0; e < 7; e++) {
+          const ex = pfsX - 18 + Math.sin(state.time * 3 + e * 1.4) * 18;
+          const ey = exitY - 12 + ((state.time * 28 + e * 9) % 24);
+          ctxBeam.fillStyle = "#34d399";
+          ctxBeam.beginPath();
+          ctxBeam.arc(ex, ey, 2.1, 0, Math.PI * 2);
+          ctxBeam.fill();
+        }
+      }
+
+      // 晶圓靶台
+      ctxBeam.save();
+      ctxBeam.translate(waferX, exitY);
+      ctxBeam.rotate((-state.tilt * Math.PI) / 180);
+      ctxBeam.fillStyle = "#38bdf8";
+      ctxBeam.strokeStyle = "#e0f2fe";
+      ctxBeam.lineWidth = 1.5;
+      ctxBeam.beginPath();
+      ctxBeam.roundRect(-4, -32, 8, 64, 3);
+      ctxBeam.fill();
+      ctxBeam.stroke();
+
+      if (state.waferCharge > 0.1) {
+        ctxBeam.fillStyle = "#f43f5e";
+        ctxBeam.font = "bold 11px monospace";
+        ctxBeam.fillText("++++", -18, -22);
+        ctxBeam.fillText("++++", -18, 28);
+      }
+      ctxBeam.restore();
+
+      ctxBeam.fillStyle = "#cbd5e1";
+      ctxBeam.font = "bold 11px sans-serif";
+      ctxBeam.fillText(`晶圓 (${state.tilt.toFixed(1)}°)`, waferX, exitY + 46);
+
+      if (!state.pfsOn && state.waferCharge > 0.35) {
+        ctxBeam.fillStyle = "#fda4af";
+        ctxBeam.font = "bold 11px sans-serif";
+        ctxBeam.fillText("⚠️ 正電荷累積 → Beam Blowup 發散", waferX - 42, exitY - 40);
+      }
+
+      // 8. 飛行離子粒子
+      sim.beamIons.forEach((ion) => {
+        let px = srcX + ion.laneOffset * 0.45;
+        let py = srcY - 14;
+        let rFactor = targetRFactor;
+        if (ion.kind === "light") rFactor = 0.64;
+        else if (ion.kind === "heavy") rFactor = 1.38;
+
+        if (ion.t < 0.20) {
+          const u = ion.t / 0.20;
+          px = magEntryX + ion.laneOffset * 0.45;
+          py = (srcY - 14) - u * ((srcY - 14) - magEntryY);
+        } else if (ion.t < 0.56) {
+          const u = (ion.t - 0.20) / 0.36;
+          const trace = traceMagnetPath(geo, rFactor, ion.laneOffset * 0.45);
+          const idxFloat = u * (trace.points.length - 1);
+          const idx0 = Math.floor(idxFloat);
+          const idx1 = Math.min(trace.points.length - 1, idx0 + 1);
+          const frac = idxFloat - idx0;
+          px = trace.points[idx0].x + (trace.points[idx1].x - trace.points[idx0].x) * frac;
+          py = trace.points[idx0].y + (trace.points[idx1].y - trace.points[idx0].y) * frac;
+        } else {
+          const u = (ion.t - 0.56) / 0.44;
+          px = slitX + u * (waferX - slitX);
+          let blowup = 0;
+          if (!state.pfsOn && u > 0.55) {
+            const bu = (u - 0.55) / 0.45;
+            blowup = ion.blowupDir * bu * bu * 36 * state.waferCharge;
+          }
+          py = exitY + ion.laneOffset * 0.45 + blowup;
+        }
+
+        ctxBeam.beginPath();
+        ctxBeam.arc(px, py, ion.radius, 0, Math.PI * 2);
+        ctxBeam.fillStyle = ion.color;
+        ctxBeam.fill();
+      });
+
+      // 撞壁或撞狹縫火花
+      sim.beamSparks.forEach((spk) => {
+        ctxBeam.beginPath();
+        ctxBeam.arc(spk.x, spk.y, 3 + spk.t * 10, 0, Math.PI * 2);
+        ctxBeam.strokeStyle = `rgba(248, 113, 113, ${1 - spk.t})`;
+        ctxBeam.lineWidth = 1.6;
+        ctxBeam.stroke();
+      });
+
+      // 9. 左側質譜原理卡片與底部圖例
+      ctxBeam.fillStyle = "rgba(9, 16, 32, 0.88)";
+      ctxBeam.strokeStyle = "#1e293b";
+      ctxBeam.lineWidth = 1;
+      ctxBeam.beginPath();
+      ctxBeam.roundRect(14, 14, 215, 92, 10);
+      ctxBeam.fill();
+      ctxBeam.stroke();
+
+      ctxBeam.textAlign = "left";
+      ctxBeam.fillStyle = "#38bdf8";
+      ctxBeam.font = "bold 11.5px sans-serif";
+      ctxBeam.fillText("🧭 90° 磁場質譜選擇器原理", 24, 33);
+      ctxBeam.fillStyle = "#cbd5e1";
+      ctxBeam.font = "11px monospace";
+      ctxBeam.fillText("1. 引出速度 v = √(2qVext/m)", 24, 52);
+      ctxBeam.fillText("2. 迴旋半徑 R = mv / (qB)", 24, 68);
+      ctxBeam.fillStyle = "#94a3b8";
+      ctxBeam.font = "10.5px sans-serif";
+      ctxBeam.fillText("僅目標 m/q 能沿 R₀ 通過狹縫", 24, 88);
+
+      // 底部圖例 (依文字寬度依序排列，窄螢幕不重疊)
+      const legY = h - 12;
+      ctxBeam.font = "11px sans-serif";
+      ctxBeam.textAlign = "left";
+      const legItems = [
+        { color: sp.color, r: 4, text: `目標離子 ${sp.symbol}` },
+        { color: "#94a3b8", r: 3.3, text: "較輕雜質 (小 R 撞內壁)" },
+        { color: "#64748b", r: 4.5, text: "較重分子 (大 R 撞外壁)" }
+      ];
+      const legGap = 22;
+      const legTotal = legItems.reduce((acc, it) => acc + 9 + ctxBeam.measureText(it.text).width + legGap, -legGap);
+      let legX = Math.max(14, Math.min(w * 0.42, w - legTotal - 16));
+      legItems.forEach((it) => {
+        ctxBeam.fillStyle = it.color;
+        ctxBeam.beginPath();
+        ctxBeam.arc(legX, legY - 4, it.r, 0, Math.PI * 2);
+        ctxBeam.fill();
+        ctxBeam.fillStyle = "#e2e8f0";
+        ctxBeam.fillText(it.text, legX + 9, legY);
+        legX += 9 + ctxBeam.measureText(it.text).width + legGap;
+      });
+    }
+
+    // =========================================================================
+    // 6. 模組二：微觀矽晶格共價鍵損傷、SPER 固相磊晶重建 & 迷你 T-t 圖
+    // =========================================================================
+    function drawThermalBudgetMini(w, h) {
+      ctxTT.clearRect(0, 0, w, h);
+      const padL = 8, padR = 8, padT = 8, padB = 10;
+      const pw = w - padL - padR;
+      const ph = h - padT - padB;
+
+      // 座標軸
+      ctxTT.strokeStyle = "#334155";
+      ctxTT.lineWidth = 1;
+      ctxTT.beginPath();
+      ctxTT.moveTo(padL, padT);
+      ctxTT.lineTo(padL, padT + ph);
+      ctxTT.lineTo(padL + pw, padT + ph);
+      ctxTT.stroke();
+
+      const mode = state.annealMode;
+      ctxTT.beginPath();
+      if (mode === "none") {
+        ctxTT.moveTo(padL, padT + ph - 2);
+        ctxTT.lineTo(padL + pw, padT + ph - 2);
+        ctxTT.strokeStyle = "#64748b";
+        ctxTT.lineWidth = 1.5;
+        ctxTT.stroke();
+        ctxTT.fillStyle = "#64748b";
+        ctxTT.font = "10px sans-serif";
+        ctxTT.fillText("T-t 熱預算: 0", padL + 36, padT + ph * 0.55);
+        return;
+      }
+
+      if (mode === "spike") {
+        ctxTT.moveTo(padL, padT + ph);
+        ctxTT.lineTo(padL + pw * 0.18, padT + ph);
+        ctxTT.lineTo(padL + pw * 0.25, padT + 3);
+        ctxTT.lineTo(padL + pw * 0.34, padT + ph);
+        ctxTT.lineTo(padL + pw, padT + ph);
+        ctxTT.fillStyle = "rgba(56, 189, 248, 0.25)";
+        ctxTT.fill();
+        ctxTT.strokeStyle = "#38bdf8";
+        ctxTT.lineWidth = 1.8;
+        ctxTT.stroke();
+        ctxTT.fillStyle = "#7dd3fc";
+        ctxTT.font = "bold 9.5px sans-serif";
+        ctxTT.fillText("1100°C 尖峰 (極低熱預算)", padL + pw * 0.37, padT + 15);
+      } else if (mode === "rta") {
+        ctxTT.moveTo(padL, padT + ph);
+        ctxTT.lineTo(padL + pw * 0.14, padT + 7);
+        ctxTT.lineTo(padL + pw * 0.48, padT + 7);
+        ctxTT.lineTo(padL + pw * 0.62, padT + ph);
+        ctxTT.lineTo(padL + pw, padT + ph);
+        ctxTT.fillStyle = "rgba(245, 158, 11, 0.25)";
+        ctxTT.fill();
+        ctxTT.strokeStyle = "#f59e0b";
+        ctxTT.lineWidth = 1.8;
+        ctxTT.stroke();
+        ctxTT.fillStyle = "#fcd34d";
+        ctxTT.font = "bold 9.5px sans-serif";
+        ctxTT.fillText("1000°C 10s (低熱預算)", padL + pw * 0.52, padT + 22);
+      } else if (mode === "furnace") {
+        ctxTT.moveTo(padL, padT + ph);
+        ctxTT.lineTo(padL + pw * 0.12, padT + 10);
+        ctxTT.lineTo(padL + pw * 0.88, padT + 10);
+        ctxTT.lineTo(padL + pw, padT + ph);
+        ctxTT.fillStyle = "rgba(244, 63, 94, 0.28)";
+        ctxTT.fill();
+        ctxTT.strokeStyle = "#f43f5e";
+        ctxTT.lineWidth = 1.8;
+        ctxTT.stroke();
+        ctxTT.fillStyle = "#fda4af";
+        ctxTT.font = "bold 9.5px sans-serif";
+        ctxTT.fillText("950°C 30min (高熱預算)", padL + pw * 0.20, padT + 24);
+      }
+    }
+
+    // =========================================================================
+    // 7. 模組三：深度濃度分佈圖 (SIMS 總濃度 vs. 電性活化濃度)
+    // =========================================================================
+    function evaluateConcentration(depthNm, phys, useAnneal) {
+      const diff = useAnneal ? phys.effDiff : 0;
+      const sigma = Math.sqrt(phys.drp * phys.drp + 2 * diff * diff);
+      const peakScale = phys.drp / sigma;
+
+      // 主高斯分佈
+      let conc = phys.np * peakScale * Math.exp(-0.5 * Math.pow((depthNm - phys.rp) / sigma, 2));
+
+      // 通道效應特徵：0° 通道長尾 / 1°~3° 二次碰撞駝峰
+      if (state.tilt <= 0.5) {
+        if (depthNm > phys.rp) {
+          const tail = phys.np * 0.14 * Math.exp(-(depthNm - phys.rp) / (68 + diff * 0.5));
+          conc += tail;
+        }
+      } else if (state.tilt > 0.5 && state.tilt <= 3.0) {
+        const humpRp = phys.rp * 1.55;
+        const humpSigma = Math.sqrt(Math.pow(phys.drp * 0.72, 2) + 2 * diff * diff);
+        const hump = phys.np * 0.36 * (phys.drp / humpSigma) * Math.exp(-0.5 * Math.pow((depthNm - humpRp) / humpSigma, 2));
+        conc += hump;
+      }
+
+      return Math.max(1e13, conc);
+    }
+
+    function drawProfileChart(w, h) {
+      ctxProfile.clearRect(0, 0, w, h);
+      const phys = calcPhysics();
+      const padL = 56, padR = 20, padT = 26, padB = 40;
+      const pw = w - padL - padR;
+      const ph = h - padT - padB;
+      const isLog = state.profileScale === "log";
+
+      const logMin = 14.0;
+      const logMax = 21.0;
+      const linMax = Math.max(1e18, phys.np * 1.25);
+
+      const maxD = phys.maxDepth;
+      const xToPx = (d) => padL + (d / maxD) * pw;
+      const cToPy = (c) => {
+        if (isLog) {
+          const lv = clamp(Math.log10(Math.max(1e14, c)), logMin, logMax);
+          return padT + ph - ((lv - logMin) / (logMax - logMin)) * ph;
+        } else {
+          const ratio = clamp(c / linMax, 0, 1);
+          return padT + ph - ratio * ph;
+        }
+      };
+
+      // 1. 網格線與座標軸
+      ctxProfile.strokeStyle = "#1e293b";
+      ctxProfile.lineWidth = 1;
+      ctxProfile.font = "10.5px monospace";
+      ctxProfile.fillStyle = "#94a3b8";
+
+      const gridStep = maxD <= 500 ? 50 : maxD <= 1000 ? 100 : 200;
+      for (let d = 0; d <= maxD; d += gridStep) {
+        const x = xToPx(d);
+        ctxProfile.beginPath();
+        ctxProfile.moveTo(x, padT);
+        ctxProfile.lineTo(x, padT + ph);
+        ctxProfile.stroke();
+        ctxProfile.textAlign = "center";
+        ctxProfile.fillText(`${d}`, x, padT + ph + 16);
+      }
+
+      if (isLog) {
+        for (let e = 14; e <= 21; e++) {
+          const y = padT + ph - ((e - logMin) / (logMax - logMin)) * ph;
+          ctxProfile.beginPath();
+          ctxProfile.moveTo(padL, y);
+          ctxProfile.lineTo(padL + pw, y);
+          ctxProfile.stroke();
+          ctxProfile.textAlign = "right";
+          ctxProfile.fillText(`10^${e}`, padL - 6, y + 3);
+        }
+      } else {
+        for (let k = 0; k <= 5; k++) {
+          const y = padT + ph - (k / 5) * ph;
+          ctxProfile.beginPath();
+          ctxProfile.moveTo(padL, y);
+          ctxProfile.lineTo(padL + pw, y);
+          ctxProfile.stroke();
+          ctxProfile.textAlign = "right";
+          const val = (linMax * k) / 5;
+          ctxProfile.fillText(val === 0 ? "0" : val.toExponential(1), padL - 6, y + 3);
+        }
+      }
+
+      // 軸標題
+      ctxProfile.fillStyle = "#cbd5e1";
+      ctxProfile.font = "bold 11px sans-serif";
+      ctxProfile.textAlign = "center";
+      ctxProfile.fillText("矽晶圓深度 Depth (nm)", padL + pw * 0.5, h - 6);
+
+      // 2. 基板背景摻雜線 NB = 10^15 cm^-3
+      const nbY = cToPy(NB_SUBSTRATE);
+      ctxProfile.strokeStyle = "rgba(148, 163, 184, 0.5)";
+      ctxProfile.setLineDash([4, 4]);
+      ctxProfile.beginPath();
+      ctxProfile.moveTo(padL, nbY);
+      ctxProfile.lineTo(padL + pw, nbY);
+      ctxProfile.stroke();
+      ctxProfile.setLineDash([]);
+      ctxProfile.fillStyle = "#94a3b8";
+      ctxProfile.font = "10px sans-serif";
+      ctxProfile.textAlign = "left";
+      ctxProfile.fillText("基板背景濃度 NB = 10¹⁵ cm⁻³", padL + 6, nbY - 5);
+
+      // 3. 採樣計算三條曲線
+      const samples = 260;
+      const stepNm = maxD / samples;
+      const basePts = [];
+      const simsPts = [];
+      const activePts = [];
+      let xjBase = null;
+      let xjActive = null;
+      let uncappedInt = 0;
+      let cappedInt = 0;
+      let sigmaMu = 0;
+      const isP = state.species === "B";
+
+      for (let i = 0; i <= samples; i++) {
+        const d = (i / samples) * maxD;
+        const cBase = evaluateConcentration(d, phys, false);
+        const cSims = evaluateConcentration(d, phys, true);
+        const cRaw = cSims * phys.effAct;
+        const cCap = Math.min(cRaw, phys.sp.activeMax); // 受固溶度 / 團簇飽和限制
+        const cAct = Math.max(1e13, cCap);
+
+        basePts.push({ d, c: cBase, x: xToPx(d), y: cToPy(cBase) });
+        simsPts.push({ d, c: cSims, x: xToPx(d), y: cToPy(cSims) });
+        activePts.push({ d, c: cAct, x: xToPx(d), y: cToPy(cAct) });
+
+        uncappedInt += cRaw * stepNm * 1e-7;
+        cappedInt += cCap * stepNm * 1e-7;
+        if (cCap >= NB_SUBSTRATE) sigmaMu += mobilityOf(cCap, isP) * cCap * stepNm * 1e-7;
+
+        if (d > phys.rp && cBase >= NB_SUBSTRATE) xjBase = d;
+        if (d > phys.rp && cAct >= NB_SUBSTRATE) xjActive = d;
+      }
+
+      state.capRatio = uncappedInt > 0 ? clamp(cappedInt / uncappedInt, 0, 1) : 1;
+      const actDose = cappedInt; // 實際活化載子劑量 (cm^-2)
+      const xjOpen = xjActive !== null && xjActive >= maxD - 1.5 * stepNm;
+      const overCap = phys.effAct > 0.05 && phys.np * phys.effAct > phys.sp.activeMax;
+
+      // 3a. 若已退火，繪製白色虛線「未退火 SIMS 基準輪廓」方便對比熱擴散
+      if (state.annealMode !== "none" && state.annealProgress > 0.05) {
+        ctxProfile.strokeStyle = "rgba(255, 255, 255, 0.45)";
+        ctxProfile.setLineDash([4, 4]);
+        ctxProfile.lineWidth = 1.5;
+        ctxProfile.beginPath();
+        basePts.forEach((p, idx) => (idx === 0 ? ctxProfile.moveTo(p.x, p.y) : ctxProfile.lineTo(p.x, p.y)));
+        ctxProfile.stroke();
+        ctxProfile.setLineDash([]);
+      }
+
+      // 3b. SIMS 總化學濃度曲線 (青藍色實線)
+      ctxProfile.strokeStyle = "#38bdf8";
+      ctxProfile.lineWidth = 2.4;
+      ctxProfile.beginPath();
+      simsPts.forEach((p, idx) => (idx === 0 ? ctxProfile.moveTo(p.x, p.y) : ctxProfile.lineTo(p.x, p.y)));
+      ctxProfile.stroke();
+
+      // 3c. 電性活化載子濃度曲線 (亮綠色實線 + 漸層填充)
+      if (phys.effAct > 0.02) {
+        ctxProfile.save();
+        ctxProfile.beginPath();
+        activePts.forEach((p, idx) => (idx === 0 ? ctxProfile.moveTo(p.x, p.y) : ctxProfile.lineTo(p.x, p.y)));
+        ctxProfile.lineTo(activePts[activePts.length - 1].x, padT + ph);
+        ctxProfile.lineTo(activePts[0].x, padT + ph);
+        ctxProfile.closePath();
+        ctxProfile.fillStyle = "rgba(16, 185, 129, 0.16)";
+        ctxProfile.fill();
+        ctxProfile.restore();
+
+        ctxProfile.strokeStyle = "#10b981";
+        ctxProfile.lineWidth = 2.4;
+        ctxProfile.beginPath();
+        activePts.forEach((p, idx) => (idx === 0 ? ctxProfile.moveTo(p.x, p.y) : ctxProfile.lineTo(p.x, p.y)));
+        ctxProfile.stroke();
+      }
+
+      // 3d. 活化濃度上限 (固溶度) 參考線
+      if (overCap) {
+        const capY = cToPy(phys.sp.activeMax);
+        ctxProfile.strokeStyle = "rgba(251, 191, 36, 0.8)";
+        ctxProfile.setLineDash([2, 3]);
+        ctxProfile.lineWidth = 1.2;
+        ctxProfile.beginPath();
+        ctxProfile.moveTo(padL, capY);
+        ctxProfile.lineTo(padL + pw, capY);
+        ctxProfile.stroke();
+        ctxProfile.setLineDash([]);
+        ctxProfile.fillStyle = "#fbbf24";
+        ctxProfile.font = "10px sans-serif";
+        ctxProfile.textAlign = "right";
+        ctxProfile.fillText(`活化上限 ≈ ${fmtSci(phys.sp.activeMax)} cm⁻³ (固溶度/團簇飽和)`, padL + pw - 8, Math.max(capY - 4, padT + 58));
+      }
+
+      // 4. Rp 垂直虛線與接面深度 xj 標記
+      const rpX = xToPx(phys.rp);
+      ctxProfile.strokeStyle = "rgba(56, 189, 248, 0.45)";
+      ctxProfile.setLineDash([3, 3]);
+      ctxProfile.beginPath();
+      ctxProfile.moveTo(rpX, padT);
+      ctxProfile.lineTo(rpX, padT + ph);
+      ctxProfile.stroke();
+      ctxProfile.setLineDash([]);
+      ctxProfile.fillStyle = "#7dd3fc";
+      ctxProfile.font = "bold 10.5px sans-serif";
+      ctxProfile.textAlign = "left";
+      ctxProfile.fillText(`Rp=${Math.round(phys.rp)}nm`, rpX + 4, padT + ph - 6);
+
+      if (xjActive !== null) {
+        const xjX = xToPx(xjActive);
+        ctxProfile.fillStyle = "#10b981";
+        ctxProfile.beginPath();
+        ctxProfile.arc(xjX, nbY, 4.5, 0, Math.PI * 2);
+        ctxProfile.fill();
+
+        const deltaXj = xjBase !== null ? Math.round(xjActive - xjBase) : 0;
+        ctxProfile.fillStyle = state.annealMode === "furnace" ? "#fda4af" : "#6ee7b7";
+        ctxProfile.font = "bold 10.5px sans-serif";
+        ctxProfile.textAlign = "left";
+        ctxProfile.fillText(
+          `xj=${Math.round(xjActive)}nm (${deltaXj >= 0 ? "+" + deltaXj : deltaXj}nm)`,
+          Math.min(xjX + 6, w - 125),
+          nbY + 14
+        );
+      }
+
+      // 5. 通道效應特徵標註
+      if (state.tilt <= 0.5) {
+        ctxProfile.fillStyle = "#fbbf24";
+        ctxProfile.font = "bold 10.5px sans-serif";
+        ctxProfile.textAlign = "right";
+        ctxProfile.fillText(`↘ ${state.tilt.toFixed(1)}° 通道效應長尾 (Channeling Tail)`, padL + pw - 8, padT + ph - 10);
+      } else if (state.tilt > 0.5 && state.tilt <= 3.0) {
+        ctxProfile.fillStyle = "#fb923c";
+        ctxProfile.font = "bold 10.5px sans-serif";
+        ctxProfile.textAlign = "right";
+        ctxProfile.fillText(`↘ ${state.tilt.toFixed(1)}° 二次碰撞駝峰 (Hump)`, padL + pw - 8, padT + ph - 10);
+      }
+
+      // 6. 右上角曲線圖例
+      ctxProfile.font = "10.5px sans-serif";
+      ctxProfile.textAlign = "left";
+      const lx = padL + pw - 158;
+      ctxProfile.fillStyle = "#38bdf8";
+      ctxProfile.fillRect(lx, padT + 6, 14, 3);
+      ctxProfile.fillStyle = "#e2e8f0";
+      ctxProfile.fillText("SIMS 總化學濃度", lx + 18, padT + 11);
+
+      ctxProfile.fillStyle = "#10b981";
+      ctxProfile.fillRect(lx, padT + 20, 14, 3);
+      ctxProfile.fillStyle = "#e2e8f0";
+      ctxProfile.fillText(`電性活化載子 (${Math.round(phys.effAct * state.capRatio * 100)}%)`, lx + 18, padT + 25);
+
+      if (state.annealMode !== "none") {
+        ctxProfile.strokeStyle = "rgba(255,255,255,0.6)";
+        ctxProfile.setLineDash([3, 3]);
+        ctxProfile.beginPath();
+        ctxProfile.moveTo(lx, padT + 35);
+        ctxProfile.lineTo(lx + 14, padT + 35);
+        ctxProfile.stroke();
+        ctxProfile.setLineDash([]);
+        ctxProfile.fillStyle = "#cbd5e1";
+        ctxProfile.fillText("未退火 SIMS 基準", lx + 18, padT + 39);
+      }
+
+      // 同步更新右側 4 張遙測卡片 (僅在內容改變時寫入 DOM)
+      setTxt(document.getElementById("tel-rp"), `${Math.round(phys.rp)} nm / ±${Math.round(phys.drp)} nm`);
+      setTxt(document.getElementById("tel-np"), `${phys.np.toExponential(2)} cm⁻³`);
+      setTxt(
+        document.getElementById("tel-np-sub"),
+        overCap ? `Nₚ 超過活化上限 ${fmtSci(phys.sp.activeMax)} cm⁻³（固溶度 / 團簇飽和）` : "Nₚ ≈ 0.4 · Φ / ΔRₚ"
+      );
+
+      const elXj = document.getElementById("tel-xj");
+      const elXjSub = document.getElementById("tel-xj-sub");
+      const elRs = document.getElementById("tel-rs");
+      const elRsSub = document.getElementById("tel-rs-sub");
+      const fmtDelta = (v) => (v >= 0 ? "+" : "−") + Math.abs(v);
+      const hotFurnace = state.annealMode === "furnace" && phys.diffMax >= 20;
+
+      if (xjActive === null || phys.effAct < 0.05) {
+        setStyle(elXj, "color", "#fbbf24");
+        setTxt(elXj, "未形成有效電性接面");
+        setTxt(elXjSub, "摻雜原子卡在間隙，請執行退火活化");
+        setStyle(elRs, "color", "#fda4af");
+        setTxt(elRs, "∞ Ω/□ (未活化)");
+        setTxt(elRsSub, "四點探針量測為高阻值");
+      } else {
+        const deltaXj = xjBase !== null ? Math.round(xjActive - xjBase) : 0;
+        setStyle(elXj, "color", hotFurnace ? "#fda4af" : "#6ee7b7");
+        setTxt(elXj, xjOpen ? `> ${Math.round(maxD)} nm (超出繪圖範圍)` : `${Math.round(xjActive)} nm (Δxⱼ = ${fmtDelta(deltaXj)} nm)`);
+        setTxt(elXjSub, hotFurnace ? "⚠️ 爐管退火熱預算過高，接面大幅推進" : "精準控制淺接面深度");
+
+        // Rs = 1 / (q ∫ μ(N)·N dx)，遷移率隨濃度下降
+        const rs = sigmaMu > 0 ? 1 / (1.602e-19 * sigmaMu) : Infinity;
+        setStyle(elRs, "color", "#38bdf8");
+        setTxt(elRs, isFinite(rs) ? `${rs < 10 ? rs.toFixed(2) : Math.round(rs)} Ω/□` : "∞ Ω/□");
+        setTxt(elRsSub, `活化載子劑量 ${actDose.toExponential(1)} cm⁻²（μ 隨濃度下降）`);
+      }
+    }
+
+    // =========================================================================
+    // 8. UI 事件與連動更新
+    // =========================================================================
+    function updateTelemetryUI() {
+      const phys = calcPhysics();
+      const sp = phys.sp;
+
+      document.getElementById("val-species").textContent = `${sp.symbol} (${sp.mass} amu)`;
+      document.getElementById("desc-species").textContent = sp.desc;
+
+      ["B", "P", "As", "Sb"].forEach((k) => {
+        const btn = document.getElementById("sp-" + k);
+        if (k === state.species) {
+          btn.classList.add("active");
+          btn.style.background = SPECIES_DB[k].color;
+        } else {
+          btn.classList.remove("active");
+          btn.style.background = "#131c31";
+        }
+      });
+
+      const matched = isBFieldMatched();
+      document.getElementById("val-bfield").textContent = state.autoLockB
+        ? `${state.bField.toFixed(3)} T (鎖定)`
+        : `${state.bField.toFixed(3)} T (${matched ? "通過" : "失配!"})`;
+
+      document.getElementById("val-energy").textContent = `${state.energy} keV`;
+      document.getElementById("desc-energy").textContent = state.energy > 30
+        ? `30 keV 引出 → 後加速 +${state.energy - 30} keV`
+        : state.energy === 30
+          ? "30 keV 引出 → 直通 (無後加速)"
+          : `30 keV 引出 → 減速 −${30 - state.energy} keV (減速模式)`;
+      const mantissa = Math.pow(10, state.doseExp - Math.floor(state.doseExp));
+      const expInt = Math.floor(state.doseExp);
+      document.getElementById("val-dose").textContent = `${mantissa.toFixed(1)}×10^${expInt} cm⁻²`;
+
+      document.getElementById("val-tilt").textContent = `${state.tilt.toFixed(1)}° / ${state.waferRotation ? "4-Step" : "無旋轉"}`;
+
+      const pfsVal = document.getElementById("val-pfs");
+      pfsVal.textContent = state.pfsOn ? "PFS 開啟" : "PFS 關閉!";
+      pfsVal.style.color = state.pfsOn ? "#10b981" : "#f43f5e";
+      pfsVal.style.borderColor = state.pfsOn ? "rgba(16,185,129,0.4)" : "rgba(244,63,94,0.45)";
+
+      // 模組一徽章
+      const beamBadge = document.getElementById("beam-badge");
+      if (!matched) {
+        beamBadge.className = "badge-pill danger";
+        beamBadge.textContent = "✕ 磁場 B 失配・離子撞擊解析狹縫 / 管壁";
+      } else if (!state.pfsOn) {
+        beamBadge.className = "badge-pill warn";
+        beamBadge.textContent = "⚠️ PFS 關閉・晶圓累積正電荷引發 Beam Blowup";
+      } else {
+        beamBadge.className = "badge-pill ok";
+        beamBadge.textContent = "✓ 質譜鎖定通過・晶圓表面電中性";
+      }
+
+      // 模組二退火狀態與徽章
+      ["none", "spike", "rta", "furnace"].forEach((m) => {
+        document.getElementById("an-" + m).classList.toggle("active", state.annealMode === m);
+      });
+
+      updateAnnealMetrics();
+
+      const dpaTxt = phys.dpaPeak >= 10 ? phys.dpaPeak.toFixed(0) : phys.dpaPeak >= 0.1 ? phys.dpaPeak.toFixed(2) : phys.dpaPeak.toExponential(1);
+      const elDpa = document.getElementById("am-dpa");
+      setTxt(elDpa, `${dpaTxt}${phys.dpaPeak >= 1 ? " (非晶化)" : ""}`);
+      setStyle(elDpa, "color", phys.dpaPeak >= 1 ? "#fb923c" : "#f1f5f9");
+      setTxt(
+        document.getElementById("leg-note"),
+        `※ 摻雜原子數為示意密度：實際峰值約每 ${Math.round(5e22 / phys.np).toLocaleString()} 個 Si 才有 1 個摻雜原子；損傷以離子級聯呈現（低劑量為零星小簇，高劑量重疊連片，峰值 dpa ≥ 1 即非晶化）`
+      );
+
+      const microBadge = document.getElementById("micro-badge");
+      if (state.annealMode === "none") {
+        microBadge.className = "badge-pill warn";
+        microBadge.textContent = phys.amorphNm > 0
+          ? `❄️ 未退火・表層非晶化 (${Math.round(phys.amorphNm)} nm) & 0% 活化`
+          : "❄️ 未退火・晶格共價鍵斷裂 & 間隙摻雜";
+      } else if (state.annealMode === "spike") {
+        microBadge.className = "badge-pill ok";
+        microBadge.textContent = `⚡ Spike 尖峰退火・${phys.amorphNm > 0 ? "SPER 再結晶" : "缺陷修復"} & 近乎零擴散活化`;
+      } else if (state.annealMode === "rta") {
+        microBadge.className = "badge-pill ok";
+        microBadge.textContent = "🔥 RTA 快速熱退火・晶格修復 & 微幅擴散";
+      } else {
+        microBadge.className = "badge-pill danger";
+        microBadge.textContent = phys.diffMax >= 20 ? "🏭 傳統爐管退火・過度熱擴散與橫向侵入" : "🏭 傳統爐管退火・熱預算高（此離子擴散慢，侵入有限）";
+      }
+
+      // 底部物理總結
+      const summaryEl = document.getElementById("physics-summary");
+      const repairName = phys.amorphNm > 0 ? "SPER 固相磊晶再生" : "點缺陷復合修復";
+      const carrierName = state.species === "B" ? "電洞 (h⁺)" : "自由電子 (e⁻)";
+      const capNote = state.capRatio < 0.85 && phys.effAct > 0.5
+        ? `；<strong>注意：峰值濃度超過固溶度，僅約 ${Math.round(state.capRatio * 100)}% 的摻雜能活化，其餘形成團簇</strong>`
+        : "";
+      if (!matched) {
+        summaryEl.innerHTML = `⚠️ <strong>質譜儀失配警告：</strong>目前磁場 B = ${state.bField.toFixed(3)} T 與目標離子 ${sp.symbol} 所需理想磁場 (${getIdealBField(state.species).toFixed(3)} T) 不符，離子束偏離解析狹縫並撞擊擋板／管壁，晶圓無法獲得有效摻雜。`;
+      } else if (state.annealMode === "none") {
+        summaryEl.innerHTML = `💡 <strong>階段一（離子佈植＝硬打進去）：</strong>${sp.symbol} 以 ${state.energy} keV 射入矽晶圓，撞飛矽原子產生空缺與共價鍵斷裂${phys.amorphNm > 0 ? `（並形成 ${Math.round(phys.amorphNm)} nm 非晶矽層）` : ""}，摻雜原子目前只卡在晶格間隙（尚未取代矽原子，0% 活化）；點擊上方 <strong>Spike / RTA / 爐管退火</strong> 即可觀看「把矽原子換掉」的置換活化過程！`;
+      } else if (state.annealMode === "spike") {
+        summaryEl.innerHTML = `⚡ <strong>階段二（Spike 尖峰退火＝Kick-out 置換活化）：</strong>1100°C 極短脈衝驅動綠色${repairName}波前，約 ${Math.round(phys.an.actTarget * state.capRatio)}% 的 ${state.species} 原子被踢入矽格位並連上 4 價共價鍵，釋放${carrierName}；被踢出的 Si 自間隙會擴散至表面或與空缺復合；熱擴散長度僅 <strong>${phys.diffMax.toFixed(1)} nm</strong>${capNote}！`;
+      } else if (state.annealMode === "rta") {
+        summaryEl.innerHTML = `🔥 <strong>階段二（RTA 快速熱退火 1000°C, 10s）：</strong>約 ${Math.round(phys.an.actTarget * state.capRatio)}% 的 ${state.species} 原子置換入矽格位並釋放${carrierName}；被踢出的 Si 自間隙與空缺復合或併入表面（過剩自間隙也是<strong>瞬態增強擴散 TED</strong> 的來源）；熱擴散長度約 <strong>${phys.diffMax.toFixed(1)} nm</strong>，是現代 CMOS 標準活化退火${capNote}。`;
+      } else {
+        summaryEl.innerHTML = `🏭 <strong>階段二（傳統爐管退火 950°C, 30min）：</strong>約 ${Math.round(phys.an.actTarget * state.capRatio)}% 的 ${state.species} 原子置換活化，但過長熱預算使熱擴散長度達 <strong>${phys.diffMax.toFixed(1)} nm</strong>${phys.diffMax >= 20 ? "，摻雜原子大幅向下並橫向擴散侵入光阻下方，在先進製程中易引發短通道效應" : "（此離子擴散係數低，侵入仍有限，但熱預算對其他元件仍過高）"}${capNote}！`;
+      }
+
+      const ttDim = syncCanvasResolution(canvasTT, ctxTT, 170, 46);
+      drawThermalBudgetMini(ttDim.w, ttDim.h);
+    }
+
+    function updateAnnealMetrics() {
+      const phys = calcPhysics();
+      setTxt(document.getElementById("am-temp"), phys.an.tempLabel);
+      setTxt(document.getElementById("am-sper-label"), phys.amorphNm > 0 ? "SPER 非晶層再結晶" : "缺陷退火修復");
+
+      const elSper = document.getElementById("am-sper");
+      setTxt(elSper, `${phys.effSper}% (${phys.effSper > 80 ? "晶格已重建" : "存在缺陷"})`);
+      setStyle(elSper, "color", phys.effSper > 80 ? "#34d399" : "#94a3b8");
+
+      const elAct = document.getElementById("am-act");
+      const actPct = Math.round(phys.effAct * state.capRatio * 100);
+      const limited = state.capRatio < 0.85 && phys.effAct > 0.5;
+      setTxt(elAct, `${actPct}% (${limited ? "受固溶度限制" : actPct > 80 ? "置換活化" : "卡在間隙"})`);
+      setStyle(elAct, "color", actPct > 80 ? "#10b981" : limited ? "#fb923c" : "#fbbf24");
+
+      const elDiff = document.getElementById("am-diff");
+      setTxt(elDiff, `${phys.effDiff.toFixed(1)} nm`);
+      setStyle(elDiff, "color", state.annealMode === "furnace" && phys.diffMax >= 20 ? "#fda4af" : "#38bdf8");
+    }
+
+    // 手動調整任何參數後，取消上方情境按鈕的高亮
+    function clearPreset() {
+      state.activePreset = 0;
+      for (let i = 1; i <= 6; i++) {
+        document.getElementById("preset-" + i).classList.remove("active");
+      }
+    }
+
+    function setSpecies(spKey) {
+      clearPreset();
+      state.species = spKey;
+      if (state.autoLockB) {
+        state.bField = getIdealBField(spKey);
+        document.getElementById("slider-bfield").value = state.bField;
+      }
+      if (state.annealMode !== "none") {
+        state.annealProgress = 1.0;
+      }
+      rebuildLatticeAndDopants();
+      updateTelemetryUI();
+    }
+
+    function onBFieldInput(val) {
+      state.bField = parseFloat(val);
+      updateTelemetryUI();
+    }
+
+    function onAutoLockChange(checked) {
+      state.autoLockB = checked;
+      const slider = document.getElementById("slider-bfield");
+      slider.disabled = checked;
+      if (checked) {
+        state.bField = getIdealBField(state.species);
+        slider.value = state.bField;
+      }
+      updateTelemetryUI();
+    }
+
+    function onEnergyInput(val) {
+      clearPreset();
+      state.energy = parseInt(val, 10);
+      rebuildLatticeAndDopants();
+      updateTelemetryUI();
+    }
+
+    function onDoseInput(val) {
+      clearPreset();
+      state.doseExp = parseFloat(val);
+      rebuildLatticeAndDopants();
+      updateTelemetryUI();
+    }
+
+    function onTiltInput(val) {
+      clearPreset();
+      state.tilt = parseFloat(val);
+      rebuildLatticeAndDopants();
+      updateTelemetryUI();
+    }
+
+    function onRotChange(checked) {
+      clearPreset();
+      state.waferRotation = checked;
+      rebuildLatticeAndDopants();
+      updateTelemetryUI();
+    }
+
+    function onPfsChange(checked) {
+      clearPreset();
+      state.pfsOn = checked;
+      updateTelemetryUI();
+    }
+
+    function setAnnealMode(mode) {
+      clearPreset();
+      state.annealMode = mode;
+      if (mode === "none") {
+        state.annealProgress = 0.0;
+        state.annealAnimating = false;
+      } else {
+        state.annealProgress = 0.02;
+        state.annealAnimating = true;
+      }
+      updateTelemetryUI();
+    }
+
+    function replayAnneal() {
+      if (state.annealMode === "none") {
+        setAnnealMode("rta");
+      } else {
+        state.annealProgress = 0.01;
+        state.annealAnimating = true;
+        updateTelemetryUI();
+      }
+    }
+
+    function reImplantLattice() {
+      clearPreset();
+      state.annealMode = "none";
+      state.annealProgress = 0.0;
+      state.annealAnimating = false;
+      rebuildLatticeAndDopants();
+      updateTelemetryUI();
+    }
+
+    function setProfileScale(scale) {
+      state.profileScale = scale;
+      document.getElementById("btn-scale-log").classList.toggle("active", scale === "log");
+      document.getElementById("btn-scale-lin").classList.toggle("active", scale === "linear");
+    }
+
+    function applyPreset(num) {
+      state.activePreset = num;
+      for (let i = 1; i <= 6; i++) {
+        document.getElementById("preset-" + i).classList.toggle("active", i === num);
+      }
+
+      state.autoLockB = true;
+      document.getElementById("chk-autolock").checked = true;
+      document.getElementById("slider-bfield").disabled = true;
+
+      if (num === 1) {
+        state.species = "B";
+        state.energy = 60;
+        state.doseExp = 14.0;
+        state.tilt = 7.0;
+        state.waferRotation = true;
+        state.pfsOn = true;
+        state.annealMode = "rta";
+        state.annealProgress = 0.05;
+        state.annealAnimating = true;
+      } else if (num === 2) {
+        state.species = "B";
+        state.energy = 60;
+        state.doseExp = 14.0;
+        state.tilt = 0.0;
+        state.waferRotation = true;
+        state.pfsOn = true;
+        state.annealMode = "none";
+        state.annealProgress = 0.0;
+        state.annealAnimating = false;
+      } else if (num === 3) {
+        state.species = "P";
+        state.energy = 80;
+        state.doseExp = 14.2;
+        state.tilt = 2.0;
+        state.waferRotation = true;
+        state.pfsOn = true;
+        state.annealMode = "none";
+        state.annealProgress = 0.0;
+        state.annealAnimating = false;
+      } else if (num === 4) {
+        state.species = "As";
+        state.energy = 70;
+        state.doseExp = 14.5;
+        state.tilt = 7.0;
+        state.waferRotation = false;
+        state.pfsOn = true;
+        state.annealMode = "none";
+        state.annealProgress = 0.0;
+        state.annealAnimating = false;
+      } else if (num === 5) {
+        state.species = "Sb";
+        state.energy = 90;
+        state.doseExp = 15.4;
+        state.tilt = 7.0;
+        state.waferRotation = true;
+        state.pfsOn = true;
+        state.annealMode = "spike";
+        state.annealProgress = 0.05;
+        state.annealAnimating = true;
+      } else if (num === 6) {
+        state.species = "P";
+        state.energy = 100;
+        state.doseExp = 15.0;
+        state.tilt = 7.0;
+        state.waferRotation = true;
+        state.pfsOn = false;
+        state.waferCharge = 0.65;
+        state.annealMode = "none";
+        state.annealProgress = 0.0;
+        state.annealAnimating = false;
+      }
+
+      state.bField = getIdealBField(state.species);
+      document.getElementById("slider-bfield").value = state.bField;
+      document.getElementById("slider-energy").value = state.energy;
+      document.getElementById("slider-dose").value = state.doseExp;
+      document.getElementById("slider-tilt").value = state.tilt;
+      document.getElementById("chk-rot").checked = state.waferRotation;
+      document.getElementById("chk-pfs").checked = state.pfsOn;
+
+      rebuildLatticeAndDopants();
+      updateTelemetryUI();
+    }
+
+    // =========================================================================
+    // 9. 60fps 主動畫迴圈與啟動
+    // =========================================================================
+    let lastTs = null;
+    let bootDone = false;
+
+    function animate(ts) {
+      if (lastTs === null) lastTs = ts;
+      const dt = clamp((ts - lastTs) / 1000, 0, 0.05);
+      lastTs = ts;
+      state.time += dt;
+
+      try {
+        updateBeamSystem(dt);
+        updateMicroSystem(dt);
+
+        const dBeam = syncCanvasResolution(canvasBeam, ctxBeam, 800, 290);
+        drawBeamSystem(dBeam.w, dBeam.h);
+
+        const dMicro = syncCanvasResolution(canvasMicro, ctxMicro, 640, 390);
+        drawMicroSystem(dMicro.w, dMicro.h);
+
+        const dProf = syncCanvasResolution(canvasProfile, ctxProfile, 520, 380);
+        drawProfileChart(dProf.w, dProf.h);
+      } catch (err) {
+        console.error("Simulation frame error:", err);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function bootSimulator() {
+      if (bootDone) return;
+      bootDone = true;
+      state.bField = getIdealBField(state.species);
+      document.getElementById("slider-bfield").value = state.bField;
+      rebuildLatticeAndDopants();
+      updateTelemetryUI();
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener("DOMContentLoaded", bootSimulator);
+    window.addEventListener("load", bootSimulator);
+  </script>
+</body>
+</html>
