@@ -1,0 +1,3110 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>金屬蒸鍍互動實驗室 (2D/3D PVD Evaporation Simulator)</title>
+    <!-- 載入 Three.js 用於 3D 擬真蒸鍍腔體模式 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* ====================================================================
+           深色科技無塵室實驗室主題變數與全域樣式
+           ==================================================================== */
+        :root {
+            --bg-main: #060b16;
+            --bg-panel: #0f172a;
+            --bg-card: #111827;
+            --border-color: #1e293b;
+            --border-bright: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --cyan: #38bdf8;
+            --amber: #f59e0b;
+            --emerald: #10b981;
+            --rose: #f43f5e;
+            --gold: #fbbf24;
+            --purple: #a78bfa;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: var(--bg-main);
+            background-image:
+                linear-gradient(to right, rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.035) 1px, transparent 1px);
+            background-size: 28px 28px;
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* 頂部導覽列 */
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(6, 11, 22, 0.92);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 20px;
+        }
+
+        .header-inner {
+            max-width: 1520px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.2);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 1.12rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            color: #ffffff;
+        }
+
+        .brand-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .home-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            background: #1e293b;
+            color: #e2e8f0;
+            border: 1px solid #334155;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+
+        .home-btn:hover {
+            background: #334155;
+            border-color: var(--cyan);
+            color: #ffffff;
+        }
+
+        /* 主容器 */
+        main {
+            width: 100%;
+            max-width: 1520px;
+            margin: 0 auto;
+            padding: 16px 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            flex: 1;
+        }
+
+        .card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        /* 通用按鈕 */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: #e2e8f0;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: #293548;
+            border-color: var(--cyan);
+            color: #ffffff;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn.active {
+            background: rgba(56, 189, 248, 0.2);
+            border-color: var(--cyan);
+            color: #e0f2fe;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+        }
+
+        .btn-amber {
+            background: rgba(245, 158, 11, 0.15);
+            border-color: rgba(245, 158, 11, 0.45);
+            color: #fde68a;
+        }
+
+        .btn-amber:hover, .btn-amber.active {
+            background: rgba(245, 158, 11, 0.28);
+            border-color: var(--amber);
+            color: #fffbeb;
+        }
+
+        .btn-emerald {
+            background: rgba(16, 185, 129, 0.16);
+            border-color: rgba(16, 185, 129, 0.45);
+            color: #a7f3d0;
+        }
+
+        .btn-emerald:hover, .btn-emerald.active {
+            background: rgba(16, 185, 129, 0.28);
+            border-color: var(--emerald);
+            color: #ecfdf5;
+        }
+
+        .btn-rose {
+            background: rgba(244, 63, 94, 0.15);
+            border-color: rgba(244, 63, 94, 0.45);
+            color: #fecdd3;
+        }
+
+        .btn-rose:hover, .btn-rose.active {
+            background: rgba(244, 63, 94, 0.28);
+            border-color: var(--rose);
+            color: #fff1f2;
+        }
+
+        /* 1. 頂部控制面板 */
+        .control-panel {
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .top-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .row-label {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: var(--cyan);
+            letter-spacing: 0.02em;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* 警告橫幅 */
+        .warning-banner {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 14px;
+            border-radius: 10px;
+            background: rgba(244, 63, 94, 0.14);
+            border: 1px solid rgba(244, 63, 94, 0.45);
+            color: #fecdd3;
+            font-size: 0.8rem;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+
+        .warning-banner.show {
+            display: flex;
+        }
+
+        /* 5 階段無塵室製程列 */
+        .stage-bar {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+            gap: 8px;
+            align-items: stretch;
+        }
+
+        .stage-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            padding: 8px 10px;
+            border-radius: 11px;
+            background: #0b1120;
+            border: 1px solid #1e293b;
+            color: #94a3b8;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.18s ease;
+        }
+
+        .stage-btn:hover {
+            border-color: #475569;
+            background: #131c31;
+        }
+
+        .stage-btn.done {
+            border-color: rgba(16, 185, 129, 0.4);
+            background: rgba(16, 185, 129, 0.08);
+            color: #a7f3d0;
+        }
+
+        .stage-btn.active {
+            border-color: var(--cyan);
+            background: rgba(56, 189, 248, 0.16);
+            color: #ffffff;
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+        }
+
+        .stage-num {
+            font-size: 0.65rem;
+            font-weight: 800;
+            font-family: "JetBrains Mono", monospace;
+            color: var(--cyan);
+        }
+
+        .stage-name {
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+        .stage-sub {
+            font-size: 0.67rem;
+            opacity: 0.8;
+        }
+
+        /* 參數控制 4 欄網格 */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .ctrl-box {
+            background: #0b1120;
+            border: 1px solid #1e293b;
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .ctrl-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+
+        .ctrl-val {
+            font-family: "JetBrains Mono", monospace;
+            color: var(--cyan);
+            font-weight: 800;
+            font-size: 0.76rem;
+        }
+
+        .seg-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .seg-btn {
+            padding: 6px 8px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #111827;
+            color: #94a3b8;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .seg-btn.active-amber {
+            background: rgba(245, 158, 11, 0.22);
+            border-color: var(--amber);
+            color: #fef3c7;
+        }
+
+        .seg-btn.active-cyan {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: var(--cyan);
+            color: #e0f2fe;
+        }
+
+        .lab-select {
+            width: 100%;
+            background: #111827;
+            color: #f8fafc;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 6px 8px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .lab-select:focus {
+            border-color: var(--cyan);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: #1e293b;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--cyan);
+            border: 2px solid #0f172a;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+            cursor: pointer;
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: #cbd5e1;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* 多層金屬堆疊與遮罩控制列 (緊貼動畫上方的即時操作列) */
+        .live-dock {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), 0 0 18px rgba(56, 189, 248, 0.12);
+        }
+
+        .live-dock-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 9px;
+            border-radius: 9px;
+            background: #0b1120;
+            border: 1px solid #334155;
+            font-size: 0.74rem;
+            font-family: "JetBrains Mono", monospace;
+            color: #e2e8f0;
+        }
+
+        .stack-chips {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .layer-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #1e293b;
+            border: 1px solid #475569;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #f8fafc;
+        }
+
+        .layer-chip.active-layer {
+            border-color: var(--cyan);
+            background: rgba(56, 189, 248, 0.16);
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+        }
+
+        .layer-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            flex-shrink: 0;
+        }
+
+        .shutter-btn-open {
+            background: rgba(16, 185, 129, 0.25) !important;
+            border-color: var(--emerald) !important;
+            color: #ecfdf5 !important;
+            box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
+        }
+
+        .shutter-btn-closed {
+            background: rgba(245, 158, 11, 0.2) !important;
+            border-color: var(--amber) !important;
+            color: #fef3c7 !important;
+        }
+
+        /* 電壓與起蒸溫度進度條 */
+        .temp-gauge-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .temp-gauge-track {
+            position: relative;
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: #1e293b;
+            overflow: hidden;
+        }
+
+        .temp-gauge-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8 0%, #f59e0b 55%, #ef4444 100%);
+            transition: width 0.12s ease;
+        }
+
+        .temp-gauge-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.68rem;
+            color: #94a3b8;
+            font-family: "JetBrains Mono", monospace;
+        }
+
+        .mini-input {
+            width: 64px;
+            background: #111827;
+            color: #f8fafc;
+            border: 1px solid #334155;
+            border-radius: 7px;
+            padding: 4px 7px;
+            font-family: "JetBrains Mono", monospace;
+            font-size: 0.78rem;
+            font-weight: 700;
+            outline: none;
+        }
+
+        .mini-input:focus {
+            border-color: var(--cyan);
+        }
+
+        /* 2. 即時物理遙測儀表板 */
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .metric-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 13px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .metric-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .metric-value {
+            font-size: 0.98rem;
+            font-weight: 800;
+            font-family: "JetBrains Mono", monospace;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .metric-sub {
+            font-size: 0.68rem;
+            color: #94a3b8;
+        }
+
+        .bb-swatch, .qual-lamp {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        /* 3. 雙視覺主視窗 (左：巨觀 2D/3D 腔體，右：微觀成膜缺陷放大鏡) */
+        .sim-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+            gap: 16px;
+            align-items: stretch;
+        }
+
+        .panel-card {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .panel-head {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(11, 17, 32, 0.75);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .panel-title {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .panel-toolbar {
+            padding: 8px 14px;
+            border-bottom: 1px solid var(--border-color);
+            background: #0b1120;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.74rem;
+            color: #94a3b8;
+        }
+
+        .canvas-stage {
+            position: relative;
+            width: 100%;
+            height: 465px;
+            background: #070d19;
+            overflow: hidden;
+        }
+
+        .canvas-stage canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 3D 空間投影標註層 */
+        #labels-3d-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .label-3d {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(11, 17, 32, 0.88);
+            border: 1px solid rgba(56, 189, 248, 0.55);
+            color: #e0f2fe;
+            font-size: 0.7rem;
+            font-weight: 700;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* 底部物理解說區 */
+        .info-card {
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .info-title {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--gold);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-text {
+            font-size: 0.83rem;
+            color: #cbd5e1;
+            line-height: 1.65;
+        }
+
+        /* 蒸鍍物理參數速查表 Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(5, 8, 17, 0.82);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 980px;
+            max-height: 86vh;
+            overflow-y: auto;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+            padding: 18px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 10px;
+            gap: 12px;
+        }
+
+        .param-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.77rem;
+        }
+
+        .param-table th, .param-table td {
+            padding: 8px 9px;
+            text-align: left;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .param-table th {
+            color: var(--cyan);
+            font-weight: 800;
+            background: #0b1120;
+            position: sticky;
+            top: 0;
+        }
+
+        .param-table tbody tr {
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .param-table tbody tr:hover {
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        .param-table tbody tr.selected-row {
+            background: rgba(56, 189, 248, 0.2);
+        }
+
+        footer {
+            text-align: center;
+            padding: 12px 20px;
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-color);
+            margin-top: auto;
+        }
+
+        /* 響應式斷點 */
+        @media (max-width: 1200px) {
+            .controls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .telemetry-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .sim-grid { grid-template-columns: 1fr; }
+            .stage-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 680px) {
+            main { padding: 12px; }
+            .controls-grid { grid-template-columns: 1fr; }
+            .telemetry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .stage-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .canvas-stage { height: 420px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 頂部導覽列 -->
+    <header>
+        <div class="header-inner">
+            <div class="brand-wrap">
+                <div class="brand-icon">🔥</div>
+                <div>
+                    <div class="brand-title">金屬蒸鍍互動實驗室 — 2D/3D PVD Evaporation Simulator</div>
+                    <div class="brand-sub">船型凹槽鎢舟熱蒸鍍 &amp; 電子束蒸鍍 ｜ 8 種金屬真空資料庫・加熱電壓精準控厚・遮罩控制・多層接續堆疊</div>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-emerald" onclick="openParamModal()">📖 蒸鍍參數速查表</button>
+                <a href="index.html" class="home-btn">🏠 返回實驗室首頁</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 1. 頂部控制列：課堂情境預設 + 5 階段無塵室製程 + 電壓/時間/遮罩/多層堆疊控制 -->
+        <section class="card control-panel">
+            <!-- 課堂情境預設 -->
+            <div class="top-row">
+                <div class="row-label">🎯 一鍵課堂情境預設</div>
+                <div class="btn-group">
+                    <button class="btn btn-amber active" id="pre-0" onclick="applyPreset(0)">🧪 鉍 (Bi) 低溫精密蒸鍍</button>
+                    <button class="btn" id="pre-1" onclick="applyPreset(1)">✨ 多層堆疊：Ti → Au</button>
+                    <button class="btn" id="pre-2" onclick="applyPreset(2)">🔥 經典鋁 (Al) 鎢舟蒸鍍</button>
+                    <button class="btn btn-amber" id="pre-3" onclick="applyPreset(3)">⚠️ Lift-off 失敗：金屬毛邊</button>
+                    <button class="btn btn-rose" id="pre-4" onclick="applyPreset(4)">💥 附著力失敗：Au 無黏著層</button>
+                </div>
+            </div>
+
+            <!-- 警告橫幅 -->
+            <div id="warning-banner" class="warning-banner">
+                <span>⚠️</span>
+                <span id="warning-text"></span>
+            </div>
+
+            <!-- 真實無塵室 5 階段製程控制列 -->
+            <div class="stage-bar">
+                <button class="stage-btn" id="stg-1" onclick="setStage(1)">
+                    <span class="stage-num">STAGE 1</span>
+                    <span class="stage-name">① 抽高真空 (Pump Down)</span>
+                    <span class="stage-sub">10⁻² → 10⁻⁷ Torr</span>
+                </button>
+                <button class="stage-btn" id="stg-2" onclick="setStage(2)">
+                    <span class="stage-num">STAGE 2</span>
+                    <span class="stage-name">② 晶圓除氣 (Wafer Degas)</span>
+                    <span class="stage-sub">IR 烘烤驅除水氣</span>
+                </button>
+                <button class="stage-btn" id="stg-3" onclick="setStage(3)">
+                    <span class="stage-num">STAGE 3</span>
+                    <span class="stage-name">③ 預熱穩速 (Soak)</span>
+                    <span class="stage-sub">遮罩關閉・微調電壓</span>
+                </button>
+                <button class="stage-btn active" id="stg-4" onclick="setStage(4)">
+                    <span class="stage-num">STAGE 4</span>
+                    <span class="stage-name">④ 開遮罩蒸鍍 (Deposition)</span>
+                    <span class="stage-sub">精準控厚・可多層接續</span>
+                </button>
+                <button class="stage-btn" id="stg-5" onclick="setStage(5)">
+                    <span class="stage-num">STAGE 5</span>
+                    <span class="stage-name">⑤ 降溫冷卻 (Cool Down)</span>
+                    <span class="stage-sub">關閉電源・熱應力形成</span>
+                </button>
+                <button class="btn btn-emerald" id="btn-autorun" onclick="toggleAutoRun()" style="justify-content:center; padding:8px 14px;">
+                    🎬 一鍵自動演練
+                </button>
+            </div>
+
+            <!-- 核心物理參數列：載台、金屬、精密電壓、時間與目標厚度 -->
+            <div class="controls-grid">
+                <div class="ctrl-box">
+                    <div class="ctrl-header">
+                        <span>蒸發源載台模式</span>
+                        <span class="ctrl-val" id="val-source">電阻熱鎢舟 (W Boat)</span>
+                    </div>
+                    <div class="seg-2">
+                        <button class="seg-btn active-amber" id="btn-src-thermal" onclick="setSource('thermal')">🔥 鎢舟熱蒸鍍</button>
+                        <button class="seg-btn" id="btn-src-ebeam" onclick="setSource('ebeam')">⚡ 電子束坩堝</button>
+                    </div>
+                    <div class="ctrl-header" style="margin-top:2px;">
+                        <span>腔體真空度</span>
+                        <span class="ctrl-val" id="val-press">1.0×10⁻⁶ Torr</span>
+                    </div>
+                    <input type="range" id="sld-press" min="-7" max="-3" step="0.1" value="-6" oninput="setPressureLog(this.value)">
+                </div>
+
+                <div class="ctrl-box">
+                    <div class="ctrl-header">
+                        <span>選擇蒸鍍金屬 (本層)</span>
+                        <span class="ctrl-val" id="val-mp">起蒸 520°C</span>
+                    </div>
+                    <select id="sel-metal" class="lab-select" onchange="setMetal(this.value)">
+                        <option value="Bi" selected>Bi (鉍) — 熔點 271°C / 起蒸 520°C</option>
+                        <option value="Al">Al (鋁) — 熔點 660°C / 起蒸 1010°C</option>
+                        <option value="Ag">Ag (銀) — 熔點 962°C / 起蒸 832°C</option>
+                        <option value="Cu">Cu (銅) — 熔點 1085°C / 起蒸 1017°C</option>
+                        <option value="Au">Au (金) — 熔點 1064°C / 起蒸 1132°C</option>
+                        <option value="Cr">Cr (鉻) — 昇華 / 起蒸 1157°C (黏著層)</option>
+                        <option value="Ni">Ni (鎳) — 熔點 1455°C / 起蒸 1262°C</option>
+                        <option value="Ti">Ti (鈦) — 熔點 1668°C / 起蒸 1453°C (黏著層)</option>
+                    </select>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:2px;">
+                        <span style="font-size:0.7rem; color:#94a3b8;" id="metal-hint">熔融蒸發 ｜ 熔點 271°C</span>
+                        <button class="btn" style="padding:3px 8px; font-size:0.7rem;" onclick="openParamModal()">📖 查資料</button>
+                    </div>
+                </div>
+
+                <div class="ctrl-box">
+                    <div class="ctrl-header">
+                        <span>⚡ 加熱電壓調控 (V)</span>
+                        <span class="ctrl-val" id="val-volt">4.30 V (95 A)</span>
+                    </div>
+                    <input type="range" id="sld-volt" min="0" max="10" step="0.05" value="4.30" oninput="setVoltage(this.value)">
+                    <div style="display:flex; gap:5px; align-items:center;">
+                        <button class="btn" style="padding:3px 7px; font-size:0.72rem;" onclick="nudgeVoltage(-0.1)">-0.1V</button>
+                        <button class="btn" style="padding:3px 7px; font-size:0.72rem;" onclick="nudgeVoltage(0.1)">+0.1V</button>
+                        <button class="btn btn-amber" style="padding:3px 8px; font-size:0.7rem; margin-left:auto;" onclick="applyRecommendedVoltage(true)">🎯 建議電壓</button>
+                    </div>
+                    <div class="temp-gauge-wrap">
+                        <div class="temp-gauge-track"><div class="temp-gauge-fill" id="temp-gauge-fill"></div></div>
+                        <div class="temp-gauge-meta">
+                            <span id="volt-temp-now">溫度: 614°C</span>
+                            <span id="volt-rec-range">建議: 3.8–4.8V</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ctrl-box">
+                    <div class="ctrl-header">
+                        <span>⏱️ 目標厚度與蒸鍍時間</span>
+                        <span class="ctrl-val" id="val-timer">0.0 s</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.75rem; color:#cbd5e1;">
+                        <label>目標厚度 <input type="number" id="inp-target-nm" class="mini-input" min="1" max="500" step="1" value="25" onchange="setTargetThickness(this.value)"> nm</label>
+                        <label>限時 <input type="number" id="inp-target-sec" class="mini-input" min="0" max="600" step="5" value="0" onchange="setTargetTime(this.value)"> s</label>
+                    </div>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:2px;">
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; color:#cbd5e1; cursor:pointer;">
+                            <input type="checkbox" id="chk-autoclose" checked onchange="onOptionChange()"> 到達目標自動關遮罩
+                        </label>
+                        <select id="sel-speed" class="lab-select" style="width:auto; padding:3px 6px; font-size:0.72rem;" onchange="setTimeScale(this.value)">
+                            <option value="1">1× 真實時間</option>
+                            <option value="5" selected>5× 教學加速</option>
+                            <option value="10">10× 快速</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 即時物理遙測儀表板 -->
+        <section class="telemetry-grid">
+            <div class="metric-card">
+                <span class="metric-label">腔體真空度 / 狀態</span>
+                <span class="metric-value" id="m-press" style="color:var(--cyan);">1.0×10⁻⁶ Torr</span>
+                <span class="metric-sub" id="m-press-sub">高真空 (High Vacuum)</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">分子平均自由徑 (MFP λ)</span>
+                <span class="metric-value" id="m-mfp" style="color:var(--emerald);">50.0 m</span>
+                <span class="metric-sub">腔體縱深 H = 45 cm</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">蒸發源溫度 / 黑體輻射</span>
+                <span class="metric-value">
+                    <span class="bb-swatch" id="bb-swatch"></span>
+                    <span id="m-temp-num">590 °C</span>
+                </span>
+                <span class="metric-sub" id="m-temp-sub">暗紅熱輻射</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">QCM 即時沉積速率</span>
+                <span class="metric-value" id="m-rate" style="color:var(--amber);">0.00 Å/s</span>
+                <span class="metric-sub" id="m-rate-sub">遮罩開啟・沉積中</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">本層 / 總堆疊膜厚</span>
+                <span class="metric-value" id="m-thick" style="color:var(--gold);">0.0 / 0.0 nm</span>
+                <span class="metric-sub" id="m-thick-sub">共 1 層 ｜ 目標 25 nm</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-label">薄膜電阻率 / 品質診斷</span>
+                <span class="metric-value">
+                    <span class="qual-lamp" id="qual-lamp"></span>
+                    <span id="m-rho">129.0 μΩ·cm</span>
+                </span>
+                <span class="metric-sub"><strong id="m-qual-txt">優良</strong> — <span id="m-qual-sub">高純度・附著力佳</span></span>
+            </div>
+        </section>
+
+        <!-- 2.5 緊貼動畫上方的即時操作列 (遮罩 + 金屬切換 + 電壓微調 + 多層堆疊，免捲動同屏觀察) -->
+        <section class="live-dock" aria-label="即時蒸鍍操作列">
+            <div class="live-dock-row">
+                <button class="btn shutter-btn-open" id="btn-shutter" onclick="toggleShutter()">
+                    🔓 遮罩：開啟中 (點擊關閉)
+                </button>
+                <div class="live-pill" style="padding:2px 6px;">
+                    <span style="color:#94a3b8; font-family:inherit; font-weight:700;">金屬</span>
+                    <select id="sel-metal-live" class="lab-select" style="width:auto; min-width:135px; padding:4px 8px; border:none; background:transparent;" onchange="setMetal(this.value)">
+                        <option value="Bi" selected>Bi (鉍) 520°C</option>
+                        <option value="Al">Al (鋁) 1010°C</option>
+                        <option value="Ag">Ag (銀) 832°C</option>
+                        <option value="Cu">Cu (銅) 1017°C</option>
+                        <option value="Au">Au (金) 1132°C</option>
+                        <option value="Cr">Cr (鉻) 1157°C</option>
+                        <option value="Ni">Ni (鎳) 1262°C</option>
+                        <option value="Ti">Ti (鈦) 1453°C</option>
+                    </select>
+                </div>
+                <button class="btn btn-amber" id="btn-next-metal" onclick="lockAndSwitchNextMetal()">
+                    🔄 鍍完本層・換下一種金屬
+                </button>
+                <div class="live-pill">
+                    <button class="btn" style="padding:2px 6px; font-size:0.7rem;" onclick="nudgeVoltage(-0.1)">-0.1V</button>
+                    <span id="live-volt-val" style="color:var(--cyan); font-weight:800;">4.30 V</span>
+                    <button class="btn" style="padding:2px 6px; font-size:0.7rem;" onclick="nudgeVoltage(0.1)">+0.1V</button>
+                    <button class="btn btn-amber" style="padding:2px 6px; font-size:0.7rem;" onclick="applyRecommendedVoltage(true)" title="帶入建議起蒸電壓並立即開始蒸鍍">🎯 建議V</button>
+                    <span style="color:#64748b;">|</span>
+                    <span id="live-rate-val" style="color:var(--amber); font-weight:800;">0.00 Å/s</span>
+                </div>
+                <button class="btn btn-rose" style="margin-left:auto;" onclick="resetProcess()">♻️ 清空全部膜層</button>
+            </div>
+            <div class="live-dock-row">
+                <span style="font-size:0.73rem; font-weight:800; color:var(--cyan); white-space:nowrap;">🥞 晶圓堆疊：</span>
+                <div class="stack-chips" id="stack-chips"></div>
+                <label class="checkbox-label" style="padding:2px 6px; font-size:0.72rem;">
+                    <input type="checkbox" id="chk-skip-degas" onchange="onOptionChange()">
+                    <span>💧 跳過除氣</span>
+                </label>
+            </div>
+        </section>
+
+        <!-- 3. 雙視覺主視窗 -->
+        <section class="sim-grid">
+            <!-- 左側：巨觀高真空蒸鍍腔體 (2D 工程剖面 / 3D 擬真腔體切換) -->
+            <article class="card panel-card">
+                <div class="panel-head">
+                    <div class="panel-title">🏭 巨觀高真空蒸鍍腔體 (H = 45 cm)</div>
+                    <div class="btn-group">
+                        <button class="btn active" id="btn-dim-2d" onclick="setMacroDim('2d')">📐 2D 工程剖面</button>
+                        <button class="btn" id="btn-dim-3d" onclick="setMacroDim('3d')">🧊 3D 擬真腔體</button>
+                        <button class="btn active" id="btn-view-real" onclick="setViewMode('real')">👁️ 真實觀景窗</button>
+                        <button class="btn" id="btn-view-teach" onclick="setViewMode('teach')">🎓 教學物理標註</button>
+                    </div>
+                </div>
+
+                <!-- 2D 工具提示列 -->
+                <div class="panel-toolbar" id="toolbar-2d">
+                    <span id="toolbar-2d-text">👁️ <strong>真實觀景窗模式</strong>：模擬透過石英觀景窗觀察高溫熔池白熾輻射（高真空下金屬蒸氣肉眼不可見；可點擊畫面中機械遮罩開關）</span>
+                </div>
+
+                <!-- 3D 鏡頭與標註工具列 -->
+                <div class="panel-toolbar" id="toolbar-3d" style="display:none;">
+                    <div class="btn-group">
+                        <button class="btn" onclick="setCameraPreset('overview')">🎥 3D 全景</button>
+                        <button class="btn" onclick="setCameraPreset('source')">🔥 蒸發源特寫</button>
+                        <button class="btn" onclick="setCameraPreset('dome')">🪐 行星載台</button>
+                        <button class="btn" onclick="setCameraPreset('side')">👀 側視縱深</button>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn active" id="btn-labels" onclick="toggleLabels()">🏷️ 標註：開</button>
+                        <span>🖱️ 拖曳旋轉 / 滾輪縮放</span>
+                    </div>
+                </div>
+
+                <!-- 2D 巨觀畫布容器 -->
+                <div class="canvas-stage" id="macro-2d-container">
+                    <canvas id="canvas-macro-2d"></canvas>
+                </div>
+
+                <!-- 3D Three.js 畫布容器 -->
+                <div class="canvas-stage" id="three-container" style="display:none;">
+                    <div id="labels-3d-layer"></div>
+                </div>
+            </article>
+
+            <!-- 右側：微觀表面成膜與製程缺陷放大鏡 -->
+            <article class="card panel-card">
+                <div class="panel-head">
+                    <div class="panel-title">🔬 微觀表面成膜與缺陷剖面放大鏡</div>
+                    <div class="btn-group">
+                        <button class="btn active" id="tab-liftoff" onclick="setMicroTab('liftoff')">🧪 光阻舉離 (Lift-off)</button>
+                        <button class="btn" id="tab-growth" onclick="setMicroTab('growth')">🔬 成核與熱應力</button>
+                        <button class="btn" id="tab-trench" onclick="setMicroTab('trench')">📐 溝槽階梯覆蓋</button>
+                    </div>
+                </div>
+
+                <!-- Lift-off 專屬控制列 -->
+                <div class="panel-toolbar" id="liftoff-bar">
+                    <div class="btn-group">
+                        <span>光阻側壁形貌：</span>
+                        <select id="sel-pr" class="lab-select" style="width:auto; padding:4px 8px;" onchange="setPRProfile(this.value)">
+                            <option value="undercut" selected>倒梯形底切 (Undercut — 理想斷膜)</option>
+                            <option value="vertical">垂直側壁 (Vertical — 易產生毛邊)</option>
+                            <option value="sloped">正梯形斜壁 (Sloped — 嚴重連膜)</option>
+                        </select>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-emerald" onclick="triggerLiftOff()">🧪 浸泡丙酮執行 Lift-off</button>
+                        <button class="btn" onclick="resetLiftOffOnly()">↩️ 復原光阻</button>
+                    </div>
+                </div>
+
+                <!-- 微觀畫布 -->
+                <div class="canvas-stage">
+                    <canvas id="canvas-micro"></canvas>
+                </div>
+            </article>
+        </section>
+
+        <!-- 4. 底部即時物理解說 -->
+        <section class="card info-card">
+            <div class="info-title">🔬 即時無塵室物理與缺陷診斷解說</div>
+            <p class="info-text" id="physics-desc"></p>
+        </section>
+    </main>
+
+    <!-- 蒸鍍物理參數速查表 Modal -->
+    <div id="param-modal" class="modal-backdrop" onclick="if(event.target===this) closeParamModal()">
+        <div class="modal-box">
+            <div class="modal-head">
+                <div>
+                    <div style="font-size:1.02rem; font-weight:800; color:#f8fafc;">📖 常用金屬物理氣相蒸鍍 (PVD) 參數速查表</div>
+                    <div style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">
+                        資料來源：Kurt J. Lesker / Semicore 真空蒸氣壓手冊與半導體製程教材 Ch.11 ｜ 點擊任一金屬列可直接切換蒸鍍該金屬
+                    </div>
+                </div>
+                <button class="btn btn-rose" onclick="closeParamModal()">✕ 關閉</button>
+            </div>
+            <div style="overflow-x:auto;">
+                <table class="param-table">
+                    <thead>
+                        <tr>
+                            <th>金屬</th>
+                            <th>熔點 Tₘ</th>
+                            <th>起蒸溫 T(10⁻⁴ Torr)</th>
+                            <th>快蒸溫 T(10⁻² Torr)</th>
+                            <th>密度 / 電阻率</th>
+                            <th>建議載台與製程特性</th>
+                            <th>建議控制電壓</th>
+                        </tr>
+                    </thead>
+                    <tbody id="param-table-body"></tbody>
+                </table>
+            </div>
+            <div style="font-size:0.75rem; color:#94a3b8; line-height:1.6; background:#0b1120; padding:10px 12px; border-radius:10px; border:1px solid #1e293b;">
+                💡 <strong>精準控厚技巧</strong>：先將<strong>遮罩 (Shutter) 關閉</strong>，緩慢調升加熱電壓至該金屬的 <strong>T(10⁻⁴ ~ 10⁻² Torr)</strong> 區間，觀察 QCM 速率穩定在理想值（如 <code>1.0–3.0 Å/s</code>）後再開啟遮罩計時沉積；鍍完一層後點擊「🔄 鍍完本層・換下一種金屬繼續鍍」即可在真空中接續堆疊多層金屬（例如先鍍 5 nm Ti 或 Cr 黏著層，再鍍 Au / Cu / Bi）。
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        半導體製程技術 2D/3D 高擬真互動教學實驗室 ｜ 物理氣相沉積 (PVD) — Tungsten Boat Thermal &amp; E-Beam Evaporation
+    </footer>
+
+    <script>
+        /* ====================================================================
+           1. 金屬材料真空蒸鍍物理資料庫 (Kurt J. Lesker & Ch.11 實測數據)
+           ==================================================================== */
+        const METALS = {
+            Bi: {
+                name: '鉍 (Bi)', mp: 271, tEvap4: 520, tEvap2: 698,
+                density: 9.80, rhoIdeal: 129.0, hex: 0xd8b4fe, css: '#d8b4fe',
+                needsAdhesion: false, isAdhesionLayer: false, phaseMode: '熔融蒸發',
+                boatRec: '鎢舟 / 鉬舟 / 氧化鋁坩堝', recVoltThermal: [3.8, 4.8], recVoltEbeam: [2.5, 3.3],
+                note: '低熔點半金屬，常用於 2D 材料 (MoS₂) 低接觸電阻電極；對電壓極敏感，建議微調控速。'
+            },
+            Al: {
+                name: '鋁 (Al)', mp: 660, tEvap4: 1010, tEvap2: 1220,
+                density: 2.70, rhoIdeal: 2.65, hex: 0xdbeafe, css: '#cbd5e1',
+                needsAdhesion: false, isAdhesionLayer: false, phaseMode: '熔融蒸發',
+                boatRec: '鎢舟 / 鎢絲 / E-Beam', recVoltThermal: [6.6, 7.7], recVoltEbeam: [4.6, 5.4],
+                note: '經典 IC 內連線金屬，對 SiO₂ 附著力佳；需高真空避免殘餘氧氣氧化。'
+            },
+            Ag: {
+                name: '銀 (Ag)', mp: 962, tEvap4: 832, tEvap2: 1027,
+                density: 10.49, rhoIdeal: 1.59, hex: 0xf1f5f9, css: '#e2e8f0',
+                needsAdhesion: true, isAdhesionLayer: false, phaseMode: '熔融蒸發',
+                boatRec: '鎢舟 / 鉬舟 / E-Beam', recVoltThermal: [5.6, 6.6], recVoltEbeam: [3.8, 4.6],
+                note: '電阻率最低的貴金屬；對 SiO₂ 附著力較弱，建議先鍍 Ti 或 Cr 黏著層。'
+            },
+            Cu: {
+                name: '銅 (Cu)', mp: 1085, tEvap4: 1017, tEvap2: 1273,
+                density: 8.92, rhoIdeal: 1.70, hex: 0xf97316, css: '#f97316',
+                needsAdhesion: true, isAdhesionLayer: false, phaseMode: '熔融蒸發',
+                boatRec: '鎢舟 / 鉬舟 / E-Beam', recVoltThermal: [6.6, 8.0], recVoltEbeam: [4.6, 5.6],
+                note: '先進製程內連線材料；對 SiO₂ 附著力差且易擴散，建議先鍍 Ti/Cr 黏著與阻障層。'
+            },
+            Au: {
+                name: '金 (Au)', mp: 1064, tEvap4: 1132, tEvap2: 1397,
+                density: 19.32, rhoIdeal: 2.44, hex: 0xfbbf24, css: '#fbbf24',
+                needsAdhesion: true, isAdhesionLayer: false, phaseMode: '熔融蒸發',
+                boatRec: '鎢舟 / 鉬舟 / E-Beam', recVoltThermal: [7.2, 8.6], recVoltEbeam: [5.0, 6.0],
+                note: '化學穩定且不氧化，廣泛用於量子元件電極；務必先鍍 5 nm Ti 或 Cr 黏著層！'
+            },
+            Cr: {
+                name: '鉻 (Cr)', mp: 1857, tEvap4: 1157, tEvap2: 1397,
+                density: 7.19, rhoIdeal: 12.9, hex: 0x60a5fa, css: '#60a5fa',
+                needsAdhesion: false, isAdhesionLayer: true, phaseMode: '固態昇華',
+                boatRec: '鍍鉻鎢棒 / 鎢舟 / E-Beam', recVoltThermal: [7.4, 8.6], recVoltEbeam: [5.1, 6.0],
+                note: '未熔融即直接昇華！極佳的 SiO₂ 黏著層，常用於 Au/Cu 蒸鍍前的底層。'
+            },
+            Ni: {
+                name: '鎳 (Ni)', mp: 1455, tEvap4: 1262, tEvap2: 1510,
+                density: 8.91, rhoIdeal: 7.20, hex: 0xa7f3d0, css: '#6ee7b7',
+                needsAdhesion: false, isAdhesionLayer: false, phaseMode: '熔融蒸發',
+                boatRec: '強烈建議 E-Beam (易合金鎢舟)', recVoltThermal: [7.9, 9.2], recVoltEbeam: [5.5, 6.5],
+                note: '鐵磁材料與 NiSi 接觸金屬；高溫易與鎢舟形成脆性合金，實務多用 E-Beam。'
+            },
+            Ti: {
+                name: '鈦 (Ti)', mp: 1668, tEvap4: 1453, tEvap2: 1727,
+                density: 4.51, rhoIdeal: 40.0, hex: 0x94a3b8, css: '#94a3b8',
+                needsAdhesion: false, isAdhesionLayer: true, phaseMode: '熔融蒸發',
+                boatRec: '強烈建議 E-Beam (高熔點)', recVoltThermal: [8.9, 9.9], recVoltEbeam: [6.3, 7.3],
+                note: '最常用的黏著層金屬，高溫下具吸氣效應；因熔點高，建議使用 E-Beam 蒸鍍。'
+            }
+        };
+
+        const state = {
+            macroDim: '2d',
+            stage: 4,              // 1:Pump, 2:Degas, 3:Soak, 4:Deposition, 5:CoolDown
+            autoRun: false,
+            autoTimer: 0,
+            source: 'thermal',     // 'thermal' | 'ebeam'
+            metal: 'Bi',           // 當前蒸發源金屬
+            voltage: 4.30,         // 加熱控制電壓 0.00 ~ 10.00 V
+            pressureLog: -6.0,
+            shutterOpen: true,     // 手動遮罩控制
+            targetThicknessNm: 25, // 本層目標厚度 (nm)
+            targetTimeSec: 0,      // 本層限時蒸鍍 (0 = 不限)
+            autoCloseShutter: true,
+            timeScale: 5,          // 1x / 5x / 10x
+            skipDegas: false,
+            degasDone: true,
+            viewMode: 'real',      // 'real' | 'teach'
+            showLabels: true,
+            microTab: 'liftoff',   // 'liftoff' | 'growth' | 'trench'
+            prProfile: 'undercut', // 'undercut' | 'vertical' | 'sloped'
+            liftoffState: 'ready', // 'ready' | 'dissolving' | 'done'
+            liftoffProg: 0,
+            liftoffResult: 'clean',
+            filmStack: [],         // 已鎖定層 [{ metal, thicknessNm, timeSec }]
+            currentLayer: { metal: 'Bi', thicknessNm: 0, timeSec: 0 },
+            stressLevel: 0,
+            simTime: 0,
+            turretAngle: 0,
+            shutterOpenFrac: 1.0,
+            irGlow: 0
+        };
+
+        /* ====================================================================
+           2. 物理引擎計算函式 (電壓 → 溫度 → 蒸氣壓速率 → 多層膜厚)
+           ==================================================================== */
+        function formatSciPressure(logVal) {
+            const exp = Math.floor(logVal);
+            const mant = Math.pow(10, logVal - exp);
+            const supMap = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+            const expStr = String(exp).split('').map(c => supMap[c] || c).join('');
+            return `${mant.toFixed(1)}×10${expStr} Torr`;
+        }
+
+        function getAllLayers() {
+            const list = state.filmStack.slice();
+            if (state.currentLayer && state.currentLayer.thicknessNm > 0.01) {
+                list.push(state.currentLayer);
+            }
+            return list;
+        }
+
+        function getTotalThicknessNm() {
+            return getAllLayers().reduce((sum, l) => sum + l.thicknessNm, 0);
+        }
+
+        function getBottomLayerMetal() {
+            const layers = getAllLayers();
+            return layers.length > 0 ? layers[0].metal : state.metal;
+        }
+
+        function getTopLayerMetal() {
+            const layers = getAllLayers();
+            return layers.length > 0 ? layers[layers.length - 1].metal : state.metal;
+        }
+
+        function getPressureTorr() {
+            return Math.pow(10, state.pressureLog);
+        }
+
+        function getMeanFreePathCm() {
+            return 0.005 / getPressureTorr();
+        }
+
+        function getScatteringProb() {
+            const mfp = getMeanFreePathCm();
+            return Math.min(0.95, 1 - Math.exp(-45 / Math.max(0.01, mfp)));
+        }
+
+        function getSourceTempC() {
+            if (state.stage !== 3 && state.stage !== 4) {
+                return state.stage === 2 ? 85 : 25;
+            }
+            const maxT = state.source === 'ebeam' ? 2550 : 1650;
+            const vNorm = Math.max(0, Math.min(1, state.voltage / 10));
+            return Math.round(25 + maxT * Math.pow(vNorm, 1.22));
+        }
+
+        function tempToBlackbody(tempC) {
+            if (tempC < 450) {
+                return { hex: 0x334155, css: '#475569', intensity: 0.0, label: '低溫未發光' };
+            }
+            const t = Math.min(1, (tempC - 450) / 1550);
+            let r, g, b;
+            if (t < 0.35) {
+                const k = t / 0.35;
+                r = Math.round(140 + 115 * k);
+                g = Math.round(20 + 60 * k);
+                b = Math.round(10 + 10 * k);
+            } else if (t < 0.7) {
+                const k = (t - 0.35) / 0.35;
+                r = 255;
+                g = Math.round(80 + 135 * k);
+                b = Math.round(20 + 70 * k);
+            } else {
+                const k = (t - 0.7) / 0.3;
+                r = 255;
+                g = Math.round(215 + 40 * k);
+                b = Math.round(90 + 150 * k);
+            }
+            const hex = (r << 16) | (g << 8) | b;
+            const css = `rgb(${r},${g},${b})`;
+            const label = t < 0.28 ? '暗紅熱輻射' : (t < 0.65 ? '橘黃熔融態' : '刺眼白熾蒸發');
+            return { hex, css, intensity: Math.min(1, t * 1.15), label };
+        }
+
+        function getDepositionRate() {
+            if (state.stage !== 3 && state.stage !== 4) return 0;
+            const mat = METALS[state.metal];
+            const tempC = getSourceTempC();
+            if (tempC < mat.tEvap4 - 40) return 0;
+
+            const span = Math.max(120, mat.tEvap2 - mat.tEvap4);
+            const u = (tempC - mat.tEvap4) / span;
+            const scatterPenalty = 1 - 0.72 * getScatteringProb();
+            const rawRate = 0.35 * Math.pow(10, Math.min(1.65, u * 1.43)) * scatterPenalty;
+            return Math.max(0.05, Math.min(20.0, rawRate));
+        }
+
+        function getResistivity() {
+            const mat = METALS[getTopLayerMetal()];
+            const scatter = getScatteringProb();
+            const degasPenalty = state.skipDegas ? 1.45 : 1.0;
+            const vacPenalty = 1 + scatter * 2.4;
+            return mat.rhoIdeal * degasPenalty * vacPenalty;
+        }
+
+        /* ====================================================================
+           3. Three.js 3D 高擬真高真空蒸鍍腔體模組
+           ==================================================================== */
+        let threeReady = false;
+        let scene, camera, renderer;
+        let domeGroup, waferFilmMeshes = [];
+        let shutterArm, irRingMesh;
+        let ebeamGroup, crucibleTurret, ebeamPoolMesh, ebeamArcLine;
+        let boatGroup, boatMesh, boatPoolMesh;
+        let sourcePointLight, teachBeamGroup;
+
+        // 簡易軌道相機控制狀態
+        const camOrbit = {
+            theta: 0.48,
+            phi: 1.24,
+            radius: 13.5,
+            targetY: 0.2,
+            dragging: false,
+            lastX: 0,
+            lastY: 0
+        };
+
+        const calloutAnchors = [
+            { id: 'lbl-dome', text: '🪐 行星式晶圓載台', pos: [0, 3.85, 0] },
+            { id: 'lbl-shutter', text: '🛡️ 機械遮罩 (Shutter)', pos: [-1.45, -1.65, 0.8] },
+            { id: 'lbl-qcm', text: '📟 QCM 膜厚監控', pos: [2.1, 2.35, 0] },
+            { id: 'lbl-source', text: '🔥 蒸發源熔池', pos: [0, -3.15, 0] }
+        ];
+
+        function initThreeScene() {
+            if (typeof THREE === 'undefined') return;
+            try {
+                const container = document.getElementById('three-container');
+                if (!container) return;
+
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x060b16);
+
+                camera = new THREE.PerspectiveCamera(42, 640 / 520, 0.1, 100);
+                renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setSize(container.clientWidth || 640, container.clientHeight || 520);
+                container.insertBefore(renderer.domElement, container.firstChild);
+
+                // 環境光與方向光
+                scene.add(new THREE.AmbientLight(0x94a3b8, 0.75));
+                const dirLight = new THREE.DirectionalLight(0xe0f2fe, 0.85);
+                dirLight.position.set(6, 10, 7);
+                scene.add(dirLight);
+
+                // 蒸發源黑體動態點光源
+                sourcePointLight = new THREE.PointLight(0xffaa33, 2.2, 18);
+                sourcePointLight.position.set(0, -2.8, 0);
+                scene.add(sourcePointLight);
+
+                // 1. 高縱深不鏽鋼真空腔體外殼 (半透明玻璃感方便觀察內部)
+                const chamberGeo = new THREE.CylinderGeometry(3.4, 3.4, 8.6, 40, 1, true);
+                const chamberMat = new THREE.MeshPhysicalMaterial({
+                    color: 0x334155,
+                    metalness: 0.7,
+                    roughness: 0.25,
+                    transparent: true,
+                    opacity: 0.16,
+                    side: THREE.DoubleSide
+                });
+                scene.add(new THREE.Mesh(chamberGeo, chamberMat));
+
+                // 腔體上下法蘭盤
+                const flangeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85, roughness: 0.35 });
+                const botFlange = new THREE.Mesh(new THREE.CylinderGeometry(3.65, 3.65, 0.35, 36), flangeMat);
+                botFlange.position.y = -4.3;
+                scene.add(botFlange);
+                const topFlange = new THREE.Mesh(new THREE.CylinderGeometry(3.65, 3.65, 0.35, 36), flangeMat);
+                topFlange.position.y = 4.3;
+                scene.add(topFlange);
+
+                // 2. 頂部半球形行星式載台 (5 片傾斜晶圓)
+                domeGroup = new THREE.Group();
+                domeGroup.position.y = 3.2;
+                const domeRing = new THREE.Mesh(
+                    new THREE.TorusGeometry(2.15, 0.08, 12, 36),
+                    new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.3 })
+                );
+                domeRing.rotation.x = Math.PI / 2;
+                domeGroup.add(domeRing);
+
+                waferFilmMeshes = [];
+                for (let i = 0; i < 5; i++) {
+                    const ang = (i / 5) * Math.PI * 2;
+                    const holder = new THREE.Group();
+                    holder.position.set(Math.cos(ang) * 1.45, 0.12, Math.sin(ang) * 1.45);
+                    holder.lookAt(0, -3.2, 0);
+
+                    // 矽晶圓基底
+                    const siWafer = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.55, 0.55, 0.05, 24),
+                        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
+                    );
+                    siWafer.rotation.x = Math.PI / 2;
+                    holder.add(siWafer);
+
+                    // 累積金屬薄膜層
+                    const filmMat = new THREE.MeshStandardMaterial({
+                        color: 0xd8b4fe,
+                        metalness: 0.9,
+                        roughness: 0.2,
+                        transparent: true,
+                        opacity: 0
+                    });
+                    const filmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.04, 24), filmMat);
+                    filmMesh.rotation.x = Math.PI / 2;
+                    filmMesh.position.z = 0.035;
+                    holder.add(filmMesh);
+                    waferFilmMeshes.push(filmMesh);
+
+                    domeGroup.add(holder);
+                }
+                scene.add(domeGroup);
+
+                // 3. IR 紅外線除氣燈環
+                irRingMesh = new THREE.Mesh(
+                    new THREE.TorusGeometry(2.55, 0.06, 12, 36),
+                    new THREE.MeshStandardMaterial({
+                        color: 0x7f1d1d,
+                        emissive: 0xef4444,
+                        emissiveIntensity: 0
+                    })
+                );
+                irRingMesh.rotation.x = Math.PI / 2;
+                irRingMesh.position.y = 2.45;
+                scene.add(irRingMesh);
+
+                // 4. QCM 膜厚監控感測器
+                const qcmHead = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.45, 0.28, 0.45),
+                    new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.7, roughness: 0.3 })
+                );
+                qcmHead.position.set(2.05, 2.35, 0);
+                scene.add(qcmHead);
+
+                // 5. 可開關機械遮罩 (Shutter)
+                shutterArm = new THREE.Group();
+                shutterArm.position.set(-2.2, -1.75, 0);
+                const armRod = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.2, 0.06, 0.14),
+                    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 })
+                );
+                armRod.position.x = 1.1;
+                shutterArm.add(armRod);
+
+                const shutterDisc = new THREE.Mesh(
+                    new THREE.CylinderGeometry(1.15, 1.15, 0.07, 28),
+                    new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.35 })
+                );
+                shutterDisc.position.x = 2.2;
+                shutterArm.add(shutterDisc);
+                scene.add(shutterArm);
+
+                // 6A. 船型凹槽鎢舟 (Thermal Boat)
+                boatGroup = new THREE.Group();
+                boatGroup.position.set(0, -3.25, 0);
+                const cuMat = new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.85, roughness: 0.28 });
+                const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.0, 16), cuMat);
+                postL.position.set(-1.35, -0.4, 0);
+                boatGroup.add(postL);
+                const postR = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.0, 16), cuMat);
+                postR.position.set(1.35, -0.4, 0);
+                boatGroup.add(postR);
+
+                boatMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.7, 0.16, 0.65),
+                    new THREE.MeshStandardMaterial({ color: 0x475569, emissive: 0x000000, metalness: 0.8, roughness: 0.35 })
+                );
+                boatGroup.add(boatMesh);
+
+                boatPoolMesh = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.42, 0.35, 0.14, 24),
+                    new THREE.MeshStandardMaterial({ color: 0xd8b4fe, emissive: 0xffaa44, emissiveIntensity: 0.5, metalness: 0.9, roughness: 0.15 })
+                );
+                boatPoolMesh.position.y = 0.08;
+                boatGroup.add(boatPoolMesh);
+                scene.add(boatGroup);
+
+                // 6B. 電子束四穴水冷銅坩堝 (E-Beam)
+                ebeamGroup = new THREE.Group();
+                ebeamGroup.position.set(0, -3.35, 0);
+                crucibleTurret = new THREE.Group();
+                const turretBody = new THREE.Mesh(
+                    new THREE.CylinderGeometry(1.15, 1.25, 0.65, 32),
+                    cuMat
+                );
+                crucibleTurret.add(turretBody);
+                for (let p = 0; p < 4; p++) {
+                    const a = (p / 4) * Math.PI * 2;
+                    const pocket = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.32, 0.28, 0.18, 20),
+                        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 })
+                    );
+                    pocket.position.set(Math.cos(a) * 0.58, 0.3, Math.sin(a) * 0.58);
+                    crucibleTurret.add(pocket);
+                }
+                ebeamGroup.add(crucibleTurret);
+
+                ebeamPoolMesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.28, 20, 16),
+                    new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xffcc66, emissiveIntensity: 1.2 })
+                );
+                ebeamPoolMesh.scale.set(1, 0.35, 1);
+                ebeamPoolMesh.position.set(0.58, 0.38, 0);
+                ebeamGroup.add(ebeamPoolMesh);
+
+                // 270° 電子束弧線
+                const curve = new THREE.CubicBezierCurve3(
+                    new THREE.Vector3(1.5, -0.25, 0),
+                    new THREE.Vector3(2.1, 0.95, 0),
+                    new THREE.Vector3(0.95, 1.35, 0),
+                    new THREE.Vector3(0.58, 0.42, 0)
+                );
+                const arcGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(32));
+                ebeamArcLine = new THREE.Line(arcGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 }));
+                ebeamGroup.add(ebeamArcLine);
+                scene.add(ebeamGroup);
+
+                // 7. 教學物理蒸氣分子束輔助線群組
+                teachBeamGroup = new THREE.Group();
+                scene.add(teachBeamGroup);
+                rebuildBeamLines();
+
+                // 互動滑鼠／觸控旋轉縮放事件
+                const dom = renderer.domElement;
+                dom.addEventListener('mousedown', e => {
+                    camOrbit.dragging = true;
+                    camOrbit.lastX = e.clientX;
+                    camOrbit.lastY = e.clientY;
+                });
+                window.addEventListener('mouseup', () => { camOrbit.dragging = false; });
+                window.addEventListener('mousemove', e => {
+                    if (!camOrbit.dragging || state.macroDim !== '3d') return;
+                    const dx = e.clientX - camOrbit.lastX;
+                    const dy = e.clientY - camOrbit.lastY;
+                    camOrbit.lastX = e.clientX;
+                    camOrbit.lastY = e.clientY;
+                    camOrbit.theta -= dx * 0.008;
+                    camOrbit.phi = Math.max(0.35, Math.min(2.65, camOrbit.phi - dy * 0.008));
+                });
+                dom.addEventListener('wheel', e => {
+                    if (state.macroDim !== '3d') return;
+                    e.preventDefault();
+                    camOrbit.radius = Math.max(6.5, Math.min(20, camOrbit.radius + e.deltaY * 0.008));
+                }, { passive: false });
+
+                // 建立 3D 標註 DOM
+                const lblLayer = document.getElementById('labels-3d-layer');
+                lblLayer.innerHTML = calloutAnchors.map(a => `<div class="label-3d" id="${a.id}">${a.text}</div>`).join('');
+
+                threeReady = true;
+                updateCameraPos();
+            } catch (err) {
+                console.warn('Three.js 初始化降級為 2D 模式:', err);
+                threeReady = false;
+            }
+        }
+
+        function updateCameraPos() {
+            if (!camera) return;
+            const x = camOrbit.radius * Math.sin(camOrbit.phi) * Math.sin(camOrbit.theta);
+            const y = camOrbit.targetY + camOrbit.radius * Math.cos(camOrbit.phi);
+            const z = camOrbit.radius * Math.sin(camOrbit.phi) * Math.cos(camOrbit.theta);
+            camera.position.set(x, y, z);
+            camera.lookAt(0, camOrbit.targetY, 0);
+        }
+
+        function setCameraPreset(preset) {
+            if (preset === 'overview') { camOrbit.theta = 0.48; camOrbit.phi = 1.24; camOrbit.radius = 13.5; camOrbit.targetY = 0.2; }
+            else if (preset === 'source') { camOrbit.theta = 0.55; camOrbit.phi = 1.15; camOrbit.radius = 7.2; camOrbit.targetY = -2.7; }
+            else if (preset === 'dome') { camOrbit.theta = 0.35; camOrbit.phi = 1.65; camOrbit.radius = 7.6; camOrbit.targetY = 2.6; }
+            else if (preset === 'side') { camOrbit.theta = 0.0; camOrbit.phi = 1.52; camOrbit.radius = 13.8; camOrbit.targetY = 0.0; }
+        }
+
+        function rebuildBeamLines() {
+            if (!threeReady || !teachBeamGroup) return;
+            while (teachBeamGroup.children.length > 0) {
+                teachBeamGroup.remove(teachBeamGroup.children[0]);
+            }
+            const scatter = getScatteringProb();
+            const colorHex = METALS[state.metal].hex;
+            const lineMat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.45 });
+
+            for (let i = 0; i < 18; i++) {
+                const ang = (i / 18) * Math.PI * 2;
+                const rTop = 0.4 + (i % 3) * 0.72;
+                const pts = [new THREE.Vector3(0, -3.1, 0)];
+                if (scatter > 0.25 && i % 2 === 0) {
+                    const midY = -1.0 + (i % 4) * 0.7;
+                    pts.push(new THREE.Vector3(Math.cos(ang) * rTop * 0.45, midY, Math.sin(ang) * rTop * 0.45));
+                    pts.push(new THREE.Vector3(Math.cos(ang + 0.9) * (rTop + scatter * 1.4), midY + 1.8, Math.sin(ang + 0.9) * (rTop + scatter * 1.4)));
+                } else {
+                    pts.push(new THREE.Vector3(Math.cos(ang) * rTop, 3.15, Math.sin(ang) * rTop));
+                }
+                const geo = new THREE.BufferGeometry().setFromPoints(pts);
+                teachBeamGroup.add(new THREE.Line(geo, lineMat));
+            }
+        }
+
+        function updateThreeScene(dt) {
+            if (!threeReady || !renderer || !scene || !camera) return;
+
+            const tempC = getSourceTempC();
+            const bb = tempToBlackbody(tempC);
+            const matColor = METALS[state.metal].hex;
+
+            // 切換鎢舟 / E-Beam 顯示
+            if (boatGroup) boatGroup.visible = state.source === 'thermal';
+            if (ebeamGroup) ebeamGroup.visible = state.source === 'ebeam';
+
+            if (boatMesh && boatPoolMesh) {
+                boatMesh.material.emissive.setHex(bb.hex);
+                boatMesh.material.emissiveIntensity = bb.intensity * 2.0;
+                boatPoolMesh.material.color.setHex(matColor);
+                boatPoolMesh.material.emissive.setHex(bb.hex);
+                boatPoolMesh.material.emissiveIntensity = bb.intensity * 1.8;
+            }
+            if (ebeamPoolMesh && ebeamArcLine) {
+                ebeamPoolMesh.material.color.setHex(matColor);
+                ebeamPoolMesh.material.emissive.setHex(bb.hex);
+                ebeamPoolMesh.material.emissiveIntensity = bb.intensity * 2.4;
+                ebeamArcLine.visible = state.viewMode === 'teach' && (state.stage === 3 || state.stage === 4) && state.voltage > 0.5;
+            }
+            if (sourcePointLight) {
+                sourcePointLight.color.setHex(bb.hex);
+                sourcePointLight.intensity = 0.5 + bb.intensity * 3.0;
+            }
+            // 教學物理蒸氣線可見性 (只要處於教學模式且有蒸發即顯示，遮罩關閉時自動截斷於遮罩下方)
+            if (teachBeamGroup) {
+                const showBeam = state.viewMode === 'teach' && (state.stage === 3 || state.stage === 4) && getDepositionRate() > 0;
+                teachBeamGroup.visible = showBeam;
+                if (showBeam) {
+                    const beamScaleY = state.shutterOpenFrac > 0.55 ? 1.0 : 0.24;
+                    teachBeamGroup.scale.set(1, beamScaleY, 1);
+                    teachBeamGroup.position.y = -3.1 * (1 - beamScaleY);
+                }
+            }
+
+            // 行星載台旋轉與晶圓金屬漸變
+            if (domeGroup) {
+                domeGroup.rotation.y += dt * (state.shutterOpen && state.stage === 4 ? 0.55 : 0.18);
+            }
+            const totalNm = getTotalThicknessNm();
+            const filmVis = Math.min(1, totalNm / 15);
+            const showMetalColor = METALS[getTopLayerMetal()].hex;
+            waferFilmMeshes.forEach(fm => {
+                fm.material.color.setHex(showMetalColor);
+                fm.material.opacity = filmVis;
+            });
+
+            // 機械遮罩旋轉開關
+            if (shutterArm) {
+                shutterArm.rotation.y = state.shutterOpenFrac * 1.25;
+            }
+
+            // IR 紅外線除氣燈環
+            if (irRingMesh) {
+                irRingMesh.material.emissiveIntensity = state.irGlow * 2.8;
+            }
+
+            // 四穴坩堝旋轉角度
+            const metalKeys = Object.keys(METALS);
+            const targetTurret = (metalKeys.indexOf(state.metal) % 4) * (Math.PI / 2);
+            state.turretAngle += (targetTurret - state.turretAngle) * Math.min(1, dt * 5);
+            if (crucibleTurret) crucibleTurret.rotation.y = state.turretAngle;
+
+            updateCameraPos();
+            renderer.render(scene, camera);
+
+            // 更新 3D 空間投影標註位置
+            const lblLayer = document.getElementById('labels-3d-layer');
+            if (lblLayer) {
+                lblLayer.style.display = state.showLabels ? 'block' : 'none';
+                if (state.showLabels) {
+                    const c = document.getElementById('three-container');
+                    const w = c.clientWidth || 640;
+                    const h = c.clientHeight || 520;
+                    calloutAnchors.forEach(a => {
+                        const el = document.getElementById(a.id);
+                        if (!el) return;
+                        const v = new THREE.Vector3(a.pos[0], a.pos[1], a.pos[2]);
+                        v.project(camera);
+                        el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+                        el.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+                    });
+                }
+            }
+        }
+
+        /* ====================================================================
+           4. 2D 工程剖面巨觀腔體繪製引擎 (船型凹槽鎢舟 + 多層晶圓堆疊)
+           ==================================================================== */
+        let shutterHitBox = { x: 0, y: 0, w: 0, h: 0 };
+
+        function prepCanvas(canvas) {
+            const rect = canvas.getBoundingClientRect();
+            const w = Math.max(200, Math.round(rect.width));
+            const h = Math.max(200, Math.round(rect.height));
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+                canvas.width = Math.round(w * dpr);
+                canvas.height = Math.round(h * dpr);
+            }
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            return { ctx, w, h };
+        }
+
+        function drawMacro2D() {
+            const canvas = document.getElementById('canvas-macro-2d');
+            if (!canvas) return;
+            const { ctx: c2d, w, h } = prepCanvas(canvas);
+
+            c2d.save();
+            // 背景深空漸層
+            const bg = c2d.createLinearGradient(0, 0, 0, h);
+            bg.addColorStop(0, '#070d19');
+            bg.addColorStop(1, '#0b1326');
+            c2d.fillStyle = bg;
+            c2d.fillRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const chW = Math.min(w - 76, 460);
+            const chL = cx - chW / 2;
+            const chR = cx + chW / 2;
+            const topY = 30;
+            const botY = h - 36;
+            const domeY = topY + 62;
+            const srcY = botY - 58;
+            const shutterY = srcY - 82;
+
+            const tempC = getSourceTempC();
+            const bb = tempToBlackbody(tempC);
+            const rate = getDepositionRate();
+            const mat = METALS[state.metal];
+            const isTeach = state.viewMode === 'teach';
+
+            // 1. 腔體內壁高溫黑體環境微光 (真實觀景窗模式下熱輻射對比更強)
+            if (bb.intensity > 0.04) {
+                const radGlow = c2d.createRadialGradient(cx, srcY - 6, 8, cx, srcY - 30, chW * (isTeach ? 0.72 : 0.85));
+                radGlow.addColorStop(0, `rgba(255, 196, 100, ${(isTeach ? 0.34 : 0.52) * bb.intensity})`);
+                radGlow.addColorStop(0.45, `rgba(245, 120, 40, ${(isTeach ? 0.12 : 0.22) * bb.intensity})`);
+                radGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                c2d.fillStyle = radGlow;
+                c2d.fillRect(chL, topY, chW, botY - topY);
+            }
+
+            // 2. 不鏽鋼真空腔體外框
+            c2d.strokeStyle = isTeach ? '#38bdf8' : '#334155';
+            c2d.lineWidth = isTeach ? 2.5 : 3;
+            c2d.strokeRect(chL, topY, chW, botY - topY);
+
+            // 左側 0–45 cm 縱深標尺與平均自由徑對照 (僅在「🎓 教學物理標註」顯示)
+            if (isTeach) {
+                const rulerX = chL - 16;
+                c2d.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+                c2d.lineWidth = 1.4;
+                c2d.beginPath();
+                c2d.moveTo(rulerX, domeY + 12);
+                c2d.lineTo(rulerX, srcY);
+                c2d.moveTo(rulerX - 4, domeY + 12);
+                c2d.lineTo(rulerX + 4, domeY + 12);
+                c2d.moveTo(rulerX - 4, srcY);
+                c2d.lineTo(rulerX + 4, srcY);
+                c2d.stroke();
+                c2d.font = '700 9.5px "JetBrains Mono", monospace';
+                c2d.fillStyle = '#7dd3fc';
+                c2d.textAlign = 'right';
+                c2d.fillText('45 cm', rulerX - 5, domeY + 16);
+                c2d.fillText('H', rulerX - 6, (domeY + srcY) * 0.5 + 3);
+                c2d.fillText('0 cm', rulerX - 5, srcY + 3);
+
+                // 繪製 cos^n(theta) 餘弦蒸發分佈極座標包絡線 (無論遮罩開關皆顯示，方便課堂講解)
+                c2d.save();
+                c2d.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+                c2d.fillStyle = 'rgba(56, 189, 248, 0.08)';
+                c2d.lineWidth = 1.5;
+                c2d.setLineDash([5, 4]);
+                c2d.beginPath();
+                const lobeH = (srcY - domeY) * 0.72;
+                const lobeW = chW * 0.34;
+                c2d.ellipse(cx, srcY - lobeH * 0.5, lobeW * 0.55, lobeH * 0.5, 0, 0, Math.PI * 2);
+                c2d.fill();
+                c2d.stroke();
+
+                // 中心法線與發散角 θ 標註
+                c2d.strokeStyle = 'rgba(250, 204, 21, 0.6)';
+                c2d.beginPath();
+                c2d.moveTo(cx, srcY - 8);
+                c2d.lineTo(cx, domeY + 26);
+                c2d.moveTo(cx, srcY - 8);
+                c2d.lineTo(cx + chW * 0.24, domeY + 42);
+                c2d.stroke();
+                c2d.setLineDash([]);
+                c2d.font = '700 10.5px "JetBrains Mono", monospace';
+                c2d.fillStyle = '#fde047';
+                c2d.textAlign = 'left';
+                c2d.fillText('θ', cx + 12, srcY - 58);
+                c2d.fillStyle = '#38bdf8';
+                c2d.fillText('Φ(θ) ∝ cosⁿθ', chL + 12, (domeY + srcY) * 0.44);
+                const mfpCm = getMeanFreePathCm();
+                const mfpLbl = mfpCm >= 1000 ? `${(mfpCm / 100).toFixed(1)} m` : `${mfpCm.toFixed(1)} cm`;
+                c2d.fillStyle = '#6ee7b7';
+                c2d.fillText(`MFP λ = ${mfpLbl}`, chL + 12, (domeY + srcY) * 0.44 + 16);
+                c2d.restore();
+            }
+
+            // 3. 蒸氣分子束 (真實觀景窗：高真空下蒸氣幾乎透明不可見；教學模式：清晰動態分子束與散射折線)
+            if ((state.stage === 3 || state.stage === 4) && rate > 0) {
+                const topLimit = state.shutterOpenFrac > 0.55 ? domeY + 16 : shutterY + 4;
+                if (isTeach) {
+                    const coneGrad = c2d.createLinearGradient(cx, srcY - 8, cx, topLimit);
+                    coneGrad.addColorStop(0, 'rgba(255, 235, 180, 0.34)');
+                    coneGrad.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
+                    c2d.fillStyle = coneGrad;
+                    c2d.beginPath();
+                    c2d.moveTo(cx - 18, srcY - 8);
+                    c2d.lineTo(cx - chW * 0.41, topLimit);
+                    c2d.lineTo(cx + chW * 0.41, topLimit);
+                    c2d.lineTo(cx + 18, srcY - 8);
+                    c2d.closePath();
+                    c2d.fill();
+
+                    // 繪製分子束飛線與殘餘氣體散射折線
+                    const scatter = getScatteringProb();
+                    c2d.strokeStyle = mat.css;
+                    c2d.lineWidth = 1.4;
+                    for (let i = -4; i <= 4; i++) {
+                        const tx = cx + i * (chW * 0.088);
+                        c2d.globalAlpha = 0.72;
+                        c2d.setLineDash([6, 5]);
+                        c2d.lineDashOffset = -state.simTime * 55;
+                        c2d.beginPath();
+                        c2d.moveTo(cx, srcY - 10);
+                        if (scatter > 0.25 && Math.abs(i) % 2 === 1) {
+                            const midY = (srcY + topLimit) * 0.52;
+                            const midX = (cx + tx) * 0.5;
+                            c2d.lineTo(midX, midY);
+                            c2d.lineTo(midX + (i > 0 ? 34 : -34) * scatter, midY - 46);
+                        } else {
+                            c2d.lineTo(tx, topLimit);
+                        }
+                        c2d.stroke();
+                    }
+                    c2d.setLineDash([]);
+                    c2d.globalAlpha = 1;
+                } else {
+                    // 真實觀景窗：僅保留源頭上方極微弱的局部高溫熱輝光，模擬高真空肉眼不可見分子束
+                    const subtleGlow = c2d.createRadialGradient(cx, srcY - 6, 4, cx, srcY - 14, 58);
+                    subtleGlow.addColorStop(0, `rgba(255, 240, 200, ${0.28 * bb.intensity})`);
+                    subtleGlow.addColorStop(1, 'rgba(255, 240, 200, 0)');
+                    c2d.fillStyle = subtleGlow;
+                    c2d.beginPath();
+                    c2d.arc(cx, srcY - 10, 58, 0, Math.PI * 2);
+                    c2d.fill();
+                }
+            }
+
+            // 4. IR 紅外線除氣燈管 (Stage 2 亮紅光)
+            if (state.irGlow > 0.02) {
+                c2d.save();
+                c2d.fillStyle = `rgba(239, 68, 68, ${0.18 * state.irGlow})`;
+                c2d.fillRect(chL + 10, domeY + 14, chW - 20, 36);
+                c2d.strokeStyle = `rgba(248, 113, 113, ${0.9 * state.irGlow})`;
+                c2d.lineWidth = 3;
+                c2d.beginPath();
+                c2d.moveTo(chL + 26, domeY + 34);
+                c2d.lineTo(chR - 26, domeY + 34);
+                c2d.stroke();
+                c2d.font = '700 10.5px "Inter", sans-serif';
+                c2d.fillStyle = '#fecaca';
+                c2d.textAlign = 'center';
+                c2d.fillText('🔥 IR 紅外線烘烤除氣中 (驅除表面吸附水氣 H₂O↑)', cx, domeY + 54);
+                c2d.restore();
+            }
+
+            // 5. 頂部半球形行星式晶圓載台 + 3 片傾斜晶圓 (逐層堆疊所有已鍍金屬！)
+            c2d.strokeStyle = '#64748b';
+            c2d.lineWidth = 4;
+            c2d.beginPath();
+            c2d.arc(cx, domeY + 145, 168, -Math.PI * 0.72, -Math.PI * 0.28);
+            c2d.stroke();
+
+            const waferAngles = [-0.28, 0, 0.28];
+            const allLayers = getAllLayers();
+            const totalNm = getTotalThicknessNm();
+            const scalePxPerNm = totalNm > 0 ? Math.min(0.45, 16 / Math.max(25, totalNm)) : 0.35;
+
+            waferAngles.forEach(ang => {
+                const wx = cx + Math.sin(ang) * 168;
+                const wy = domeY + 145 - Math.cos(ang) * 168 + 10;
+                c2d.save();
+                c2d.translate(wx, wy);
+                c2d.rotate(ang);
+
+                // 矽晶圓基底
+                c2d.fillStyle = '#334155';
+                c2d.fillRect(-34, -4, 68, 7);
+                c2d.strokeStyle = '#94a3b8';
+                c2d.lineWidth = 1;
+                c2d.strokeRect(-34, -4, 68, 7);
+
+                // 朝向源頭(下方)逐層堆疊所有已鍍金屬
+                let yOff = 3;
+                allLayers.forEach(layer => {
+                    const lh = Math.max(1.4, layer.thicknessNm * scalePxPerNm);
+                    c2d.fillStyle = METALS[layer.metal].css;
+                    c2d.fillRect(-33, yOff, 66, lh);
+                    yOff += lh;
+                });
+                c2d.restore();
+            });
+
+            // 載台標籤與即時多層膜厚摘要 (教學模式顯示完整物理說明，真實觀景窗僅保留極簡觀察標記)
+            if (isTeach) {
+                c2d.font = '700 11px "Inter", sans-serif';
+                c2d.fillStyle = '#e0f2fe';
+                c2d.textAlign = 'center';
+                const stackSummary = allLayers.length > 0
+                    ? allLayers.map(l => `${l.metal} ${l.thicknessNm.toFixed(1)}nm`).join(' → ')
+                    : '尚未沉積';
+                c2d.fillText(`🪐 行星式晶圓載台 (均勻膜厚補償) ｜ ${stackSummary}`, cx, topY + 20);
+            }
+
+            // 6. 右側 QCM 膜厚監控儀
+            const qx = chR - 54;
+            const qy = domeY + 34;
+            c2d.fillStyle = '#1e293b';
+            c2d.strokeStyle = isTeach ? '#38bdf8' : '#64748b';
+            c2d.lineWidth = 1.5;
+            c2d.fillRect(qx - 18, qy - 10, 36, 20);
+            c2d.strokeRect(qx - 18, qy - 10, 36, 20);
+            if (isTeach) {
+                c2d.font = '700 9.5px "JetBrains Mono", monospace';
+                c2d.fillStyle = '#7dd3fc';
+                c2d.textAlign = 'center';
+                c2d.fillText('QCM', qx, qy + 3);
+                c2d.fillText(`${rate.toFixed(1)} Å/s`, qx, qy + 22);
+            }
+
+            // 7. 可開關機械遮罩 (Shutter)
+            const shutterSlide = state.shutterOpenFrac * (chW * 0.34);
+            const shX = cx - 64 - shutterSlide;
+            shutterHitBox = { x: chL, y: shutterY - 18, w: chW, h: 36 };
+            c2d.fillStyle = state.shutterOpen ? '#475569' : '#f59e0b';
+            c2d.fillRect(shX, shutterY - 4, 128, 8);
+            c2d.strokeStyle = '#e2e8f0';
+            c2d.lineWidth = 1;
+            c2d.strokeRect(shX, shutterY - 4, 128, 8);
+            // 連桿
+            c2d.fillStyle = '#64748b';
+            c2d.fillRect(chL, shutterY - 2, Math.max(0, shX - chL), 4);
+            if (isTeach) {
+                c2d.font = '700 10px "Inter", sans-serif';
+                c2d.fillStyle = state.shutterOpen ? '#6ee7b7' : '#fde68a';
+                c2d.textAlign = 'left';
+                c2d.fillText(state.shutterOpen ? '🔓 機械遮罩開啟 (蒸氣通過)' : '🔒 機械遮罩關閉 (截斷蒸氣)', chL + 10, shutterY - 10);
+            }
+
+            // 8. 底部蒸發源 (E-Beam 四穴水冷銅坩堝 vs. 船型凹槽鎢舟)
+            if (state.source === 'ebeam') {
+                // 水冷銅坩堝基座
+                c2d.fillStyle = '#b45309';
+                c2d.fillRect(cx - 58, srcY - 4, 116, 28);
+                c2d.strokeStyle = '#f59e0b';
+                c2d.lineWidth = 1.5;
+                c2d.strokeRect(cx - 58, srcY - 4, 116, 28);
+
+                // 凹槽熔融金屬池
+                c2d.fillStyle = mat.css;
+                c2d.beginPath();
+                c2d.ellipse(cx, srcY - 4, 28, 8, 0, 0, Math.PI * 2);
+                c2d.fill();
+
+                if (bb.intensity > 0.05) {
+                    c2d.fillStyle = bb.css;
+                    c2d.globalAlpha = Math.min(0.95, bb.intensity);
+                    c2d.beginPath();
+                    c2d.ellipse(cx, srcY - 5, 16, 5, 0, 0, Math.PI * 2);
+                    c2d.fill();
+                    c2d.globalAlpha = 1;
+                }
+                // 270° 磁偏轉電子束弧線 (高真空下肉眼幾乎不可見，教學模式下高亮顯示)
+                if ((state.stage === 3 || state.stage === 4) && state.voltage > 0.5 && isTeach) {
+                    c2d.strokeStyle = '#38bdf8';
+                    c2d.lineWidth = 2.5;
+                    c2d.beginPath();
+                    c2d.moveTo(cx + 84, srcY + 12);
+                    c2d.bezierCurveTo(cx + 115, srcY - 58, cx + 22, srcY - 72, cx, srcY - 6);
+                    c2d.stroke();
+                    c2d.font = '700 9.5px "JetBrains Mono", monospace';
+                    c2d.fillStyle = '#7dd3fc';
+                    c2d.textAlign = 'left';
+                    c2d.fillText('270° e⁻ Beam', cx + 56, srcY - 46);
+                }
+
+                if (isTeach) {
+                    c2d.font = '700 10.5px "Inter", sans-serif';
+                    c2d.fillStyle = '#e0f2fe';
+                    c2d.textAlign = 'center';
+                    c2d.fillText(`⚡ E-Beam 四穴水冷銅坩堝 [${state.metal}] ｜ ${state.voltage.toFixed(2)} V ｜ ${tempC}°C`, cx, srcY + 42);
+                }
+            } else {
+                // 船型凹槽鎢舟 (Tungsten Boat) + 左右水冷銅電極導入柱與夾具
+                const currentA = (state.stage === 3 || state.stage === 4) ? Math.round(state.voltage * 22) : 0;
+
+                // 左右水冷銅導入柱
+                c2d.fillStyle = '#b45309';
+                c2d.fillRect(cx - 104, srcY + 2, 18, 28);
+                c2d.fillRect(cx + 86, srcY + 2, 18, 28);
+                // 銅夾具塊與螺絲
+                c2d.fillStyle = '#d97706';
+                c2d.fillRect(cx - 110, srcY - 7, 30, 12);
+                c2d.fillRect(cx + 80, srcY - 7, 30, 12);
+                c2d.fillStyle = '#fef3c7';
+                c2d.fillRect(cx - 98, srcY - 11, 6, 4);
+                c2d.fillRect(cx + 92, srcY - 11, 6, 4);
+
+                // 船型下凹鎢舟本體 (水平黑體漸層：中央最亮、兩端靠近水冷夾具偏暗)
+                const boatGrad = c2d.createLinearGradient(cx - 82, srcY, cx + 82, srcY);
+                const centerCol = bb.intensity > 0.08 ? bb.css : '#64748b';
+                boatGrad.addColorStop(0, '#475569');
+                boatGrad.addColorStop(0.28, centerCol);
+                boatGrad.addColorStop(0.5, bb.intensity > 0.35 ? '#fffbeb' : centerCol);
+                boatGrad.addColorStop(0.72, centerCol);
+                boatGrad.addColorStop(1, '#475569');
+
+                c2d.fillStyle = boatGrad;
+                c2d.beginPath();
+                c2d.moveTo(cx - 82, srcY - 4);
+                c2d.lineTo(cx - 34, srcY - 4);
+                c2d.lineTo(cx - 24, srcY + 8);
+                c2d.lineTo(cx + 24, srcY + 8);
+                c2d.lineTo(cx + 34, srcY - 4);
+                c2d.lineTo(cx + 82, srcY - 4);
+                c2d.lineTo(cx + 82, srcY + 3);
+                c2d.lineTo(cx + 38, srcY + 3);
+                c2d.lineTo(cx + 28, srcY + 14);
+                c2d.lineTo(cx - 28, srcY + 14);
+                c2d.lineTo(cx - 38, srcY + 3);
+                c2d.lineTo(cx - 82, srcY + 3);
+                c2d.closePath();
+                c2d.fill();
+
+                // 凹槽內熔融金屬液池
+                c2d.fillStyle = mat.css;
+                c2d.beginPath();
+                c2d.moveTo(cx - 26, srcY + 2);
+                c2d.quadraticCurveTo(cx, srcY - 4, cx + 26, srcY + 2);
+                c2d.lineTo(cx + 21, srcY + 8);
+                c2d.lineTo(cx - 21, srcY + 8);
+                c2d.closePath();
+                c2d.fill();
+
+                // 底部標籤
+                if (isTeach) {
+                    c2d.font = '700 10.5px "Inter", sans-serif';
+                    c2d.fillStyle = '#fde68a';
+                    c2d.textAlign = 'center';
+                    c2d.fillText(`🔥 船型凹槽鎢舟 (焦耳加熱 P=I²R) [${state.metal}] ｜ ${state.voltage.toFixed(2)} V / ${currentA} A ｜ ${tempC}°C`, cx, srcY + 44);
+                }
+            }
+
+            // 9. 真實觀景窗模式專屬：石英觀景窗暗角光學框與精簡狀態浮水印
+            if (!isTeach) {
+                const vig = c2d.createRadialGradient(cx, h * 0.5, Math.min(w, h) * 0.34, cx, h * 0.5, Math.max(w, h) * 0.65);
+                vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+                vig.addColorStop(1, 'rgba(2, 6, 18, 0.72)');
+                c2d.fillStyle = vig;
+                c2d.fillRect(0, 0, w, h);
+
+                c2d.font = '700 10.5px "Inter", sans-serif';
+                c2d.fillStyle = 'rgba(226, 232, 240, 0.8)';
+                c2d.textAlign = 'left';
+                c2d.fillText(`👁️ 石英觀景窗視角 ｜ ${state.metal} (${tempC}°C) ｜ 遮罩：${state.shutterOpen ? '開' : '關'}`, 14, 22);
+            }
+
+            c2d.restore();
+        }
+
+        /* ====================================================================
+           5. 右側微觀表面成膜與製程缺陷放大鏡 (Lift-off / 成核應力 / 溝槽)
+           ==================================================================== */
+        const microIslands = [];
+        function initMicroIslands() {
+            microIslands.length = 0;
+            for (let i = 0; i < 12; i++) {
+                microIslands.push({
+                    xFrac: (i + 0.5) / 12 + (Math.sin(i * 3.1) * 0.02),
+                    scale: 0.8 + (i % 3) * 0.16,
+                    phase: (i * 0.37) % 1
+                });
+            }
+        }
+
+        function drawMicroCanvas() {
+            const canvas = document.getElementById('canvas-micro');
+            if (!canvas) return;
+            const { ctx, w, h } = prepCanvas(canvas);
+
+            ctx.save();
+            ctx.fillStyle = '#070d19';
+            ctx.fillRect(0, 0, w, h);
+
+            // 垂直入射蒸氣微光 (Stage 4 且遮罩開啟中)
+            const rate = getDepositionRate();
+            if (state.stage === 4 && state.shutterOpen && rate > 0 && state.liftoffState === 'ready') {
+                const beamGrad = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+                beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0.16)');
+                beamGrad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+                ctx.fillStyle = beamGrad;
+                ctx.fillRect(0, 0, w, h * 0.72);
+
+                // 微細垂直落下的原子束流線
+                ctx.strokeStyle = METALS[state.metal].css;
+                ctx.globalAlpha = 0.38;
+                ctx.lineWidth = 1.2;
+                ctx.setLineDash([6, 10]);
+                ctx.lineDashOffset = -state.simTime * (35 + rate * 12);
+                for (let x = 28; x < w; x += 42) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, 32);
+                    ctx.lineTo(x, h - 85);
+                    ctx.stroke();
+                }
+                ctx.setLineDash([]);
+                ctx.globalAlpha = 1;
+            }
+
+            if (state.microTab === 'liftoff') drawMicroLiftoff(ctx, w, h);
+            else if (state.microTab === 'growth') drawMicroGrowth(ctx, w, h);
+            else drawMicroTrench(ctx, w, h);
+
+            ctx.restore();
+        }
+
+        function drawMicroLiftoff(ctx, w, h) {
+            const subY = h - 76;
+            const prH = 128;
+            const gapL = w * 0.33;
+            const gapR = w * 0.67;
+            const layers = getAllLayers();
+            const totalNm = getTotalThicknessNm();
+            const pxScale = totalNm > 0 ? Math.min(0.85, 62 / Math.max(30, totalNm)) : 0.6;
+
+            // Si / SiO2 基板
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, subY, w, h - subY);
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(0, subY, w, 12);
+            ctx.font = '700 11px "Inter", sans-serif';
+            ctx.fillStyle = '#94a3b8';
+            ctx.textAlign = 'center';
+            ctx.fillText('SiO₂ / Si 基板 (Substrate)', w / 2, h - 24);
+
+            // 丙酮溶劑液面動畫
+            if (state.liftoffState === 'dissolving') {
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+                ctx.fillRect(0, 34, w, subY - 34);
+            }
+
+            const liftY = state.liftoffProg * 115;
+            const prAlpha = Math.max(0, 1 - state.liftoffProg * 1.15);
+
+            // 繪製左右兩塊光阻
+            if (prAlpha > 0.02) {
+                ctx.save();
+                ctx.globalAlpha = prAlpha;
+                ctx.fillStyle = '#7c3aed';
+                const drawPRBlock = (isLeft) => {
+                    ctx.beginPath();
+                    if (isLeft) {
+                        ctx.moveTo(0, subY);
+                        if (state.prProfile === 'undercut') {
+                            ctx.lineTo(gapL - 22, subY);
+                            ctx.lineTo(gapL + 4, subY - prH);
+                        } else if (state.prProfile === 'vertical') {
+                            ctx.lineTo(gapL, subY);
+                            ctx.lineTo(gapL, subY - prH);
+                        } else {
+                            ctx.lineTo(gapL + 24, subY);
+                            ctx.lineTo(gapL - 4, subY - prH);
+                        }
+                        ctx.lineTo(0, subY - prH);
+                    } else {
+                        ctx.moveTo(w, subY);
+                        if (state.prProfile === 'undercut') {
+                            ctx.lineTo(gapR + 22, subY);
+                            ctx.lineTo(gapR - 4, subY - prH);
+                        } else if (state.prProfile === 'vertical') {
+                            ctx.lineTo(gapR, subY);
+                            ctx.lineTo(gapR, subY - prH);
+                        } else {
+                            ctx.lineTo(gapR - 24, subY);
+                            ctx.lineTo(gapR + 4, subY - prH);
+                        }
+                        ctx.lineTo(w, subY - prH);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                };
+                drawPRBlock(true);
+                drawPRBlock(false);
+                ctx.restore();
+            }
+
+            // 光阻頂部的多層犧牲金屬
+            if (totalNm > 0.2 && state.liftoffProg < 0.98) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, 1 - state.liftoffProg * 0.9);
+                let topCursorY = subY - prH - liftY;
+                const lEdge = state.prProfile === 'undercut' ? gapL + 4 : (state.prProfile === 'vertical' ? gapL : gapL - 4);
+                const rEdge = state.prProfile === 'undercut' ? gapR - 4 : (state.prProfile === 'vertical' ? gapR : gapR + 4);
+
+                layers.forEach(layer => {
+                    const lh = Math.max(2, layer.thicknessNm * pxScale);
+                    ctx.fillStyle = METALS[layer.metal].css;
+                    ctx.fillRect(0, topCursorY - lh, lEdge, lh);
+                    ctx.fillRect(rEdge, topCursorY - lh, w - rEdge, lh);
+                    topCursorY -= lh;
+                });
+                ctx.restore();
+            }
+
+            // 溝槽底部的目標多層電極金屬
+            if (totalNm > 0.2) {
+                const isDelam = state.liftoffState !== 'ready' && state.liftoffResult === 'delam';
+                const isEars = state.liftoffState !== 'ready' && state.liftoffResult === 'ears';
+                const topColor = METALS[getTopLayerMetal()].css;
+                const curl = isDelam ? state.liftoffProg * 38 : 0;
+
+                if (isDelam) {
+                    ctx.strokeStyle = topColor;
+                    ctx.lineWidth = Math.max(6, Math.min(24, totalNm * pxScale * 0.7));
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(gapL + 6, subY - 6 - curl * 1.1);
+                    ctx.quadraticCurveTo(w / 2, subY - 4 - curl * 0.35, gapR - 6, subY - 8 - curl * 1.4);
+                    ctx.stroke();
+                } else {
+                    let botCursorY = subY;
+                    layers.forEach(layer => {
+                        const lh = Math.max(2.5, layer.thicknessNm * pxScale);
+                        ctx.fillStyle = METALS[layer.metal].css;
+                        ctx.fillRect(gapL + 4, botCursorY - lh, gapR - gapL - 8, lh);
+                        ctx.strokeStyle = 'rgba(15,23,42,0.45)';
+                        ctx.lineWidth = 0.8;
+                        ctx.strokeRect(gapL + 4, botCursorY - lh, gapR - gapL - 8, lh);
+                        if (lh >= 10) {
+                            ctx.font = '800 9.5px "JetBrains Mono", monospace';
+                            ctx.fillStyle = '#0f172a';
+                            ctx.textAlign = 'center';
+                            ctx.fillText(`${layer.metal} ${layer.thicknessNm.toFixed(1)}nm`, w / 2, botCursorY - lh / 2 + 3);
+                        }
+                        botCursorY -= lh;
+                    });
+                    if (isEars) {
+                        const earH = 26 + state.liftoffProg * 28;
+                        ctx.fillStyle = topColor;
+                        ctx.beginPath();
+                        ctx.moveTo(gapL + 4, botCursorY);
+                        ctx.lineTo(gapL - 3, botCursorY - earH);
+                        ctx.lineTo(gapL + 11, botCursorY);
+                        ctx.fill();
+
+                        ctx.beginPath();
+                        ctx.moveTo(gapR - 4, botCursorY);
+                        ctx.lineTo(gapR + 3, botCursorY - earH);
+                        ctx.lineTo(gapR - 11, botCursorY);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // 頂部狀態標籤
+            ctx.font = '700 12px "Inter", sans-serif';
+            ctx.textAlign = 'left';
+            let statusStr = `側壁形貌: ${state.prProfile === 'undercut' ? '倒梯形底切 (物理斷開)' : (state.prProfile === 'vertical' ? '垂直側壁 (易連膜)' : '正梯形斜壁 (嚴重連膜)')}`;
+            ctx.fillStyle = '#e2e8f0';
+            if (state.liftoffState === 'done') {
+                if (state.liftoffResult === 'clean') {
+                    statusStr = '✅ Lift-off 成功！多層電極邊緣銳利且附著穩固';
+                    ctx.fillStyle = '#6ee7b7';
+                } else if (state.liftoffResult === 'ears') {
+                    statusStr = '⚠️ Lift-off 缺陷：側壁金屬相連，扯出 Rabbit Ears 金屬毛邊！';
+                    ctx.fillStyle = '#fcd34d';
+                } else {
+                    statusStr = `💥 附著力失敗：底層 ${getBottomLayerMetal()} 直接鍍於 SiO₂ 缺乏 Ti/Cr 黏著層，捲曲脫落！`;
+                    ctx.fillStyle = '#fda4af';
+                }
+            }
+            ctx.fillText(statusStr, 14, 24);
+        }
+
+        function drawMicroGrowth(ctx, w, h) {
+            const subY = h - 76;
+            const layers = getAllLayers();
+            const totalNm = getTotalThicknessNm();
+            const pxScale = totalNm > 0 ? Math.min(1.6, 130 / Math.max(40, totalNm)) : 1.0;
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, subY, w, h - subY);
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(0, subY, w, 12);
+
+            let cursorY = subY;
+            layers.forEach((layer, idx) => {
+                const lh = Math.max(3, layer.thicknessNm * pxScale);
+                const isLast = idx === layers.length - 1;
+                const metalColor = METALS[layer.metal].css;
+
+                if (isLast && layer.thicknessNm < 12) {
+                    const rScale = layer.thicknessNm / 12;
+                    ctx.fillStyle = metalColor;
+                    microIslands.forEach(isl => {
+                        const ix = isl.xFrac * w;
+                        const rx = (10 + 22 * rScale) * isl.scale;
+                        const ry = (6 + 15 * rScale) * isl.scale;
+                        ctx.beginPath();
+                        ctx.ellipse(ix, cursorY, rx, ry, 0, Math.PI, Math.PI * 2);
+                        ctx.fill();
+                    });
+                } else {
+                    ctx.fillStyle = metalColor;
+                    ctx.fillRect(0, cursorY - lh, w, lh);
+
+                    ctx.strokeStyle = 'rgba(15, 23, 42, 0.5)';
+                    ctx.lineWidth = 1.2;
+                    microIslands.forEach(isl => {
+                        const gx = isl.xFrac * w;
+                        ctx.beginPath();
+                        ctx.moveTo(gx, cursorY);
+                        ctx.lineTo(gx + (isl.phase - 0.2) * 16, cursorY - lh);
+                        ctx.stroke();
+                    });
+                    if (lh >= 14) {
+                        ctx.font = '800 10.5px "JetBrains Mono", monospace';
+                        ctx.fillStyle = '#0f172a';
+                        ctx.textAlign = 'left';
+                        ctx.fillText(`L${idx + 1}: ${METALS[layer.metal].name} (${layer.thicknessNm.toFixed(1)} nm)`, 14, cursorY - lh / 2 + 4);
+                    }
+                }
+                cursorY -= lh;
+            });
+
+            if (state.stressLevel > 0.25 && totalNm > 10) {
+                const filmSpan = subY - cursorY;
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2.2;
+                [0.25, 0.55, 0.78].forEach(frac => {
+                    const cx = w * frac;
+                    const crackD = filmSpan * 0.5 * state.stressLevel;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cursorY);
+                    ctx.lineTo(cx - 5, cursorY + crackD * 0.5);
+                    ctx.lineTo(cx + 4, cursorY + crackD);
+                    ctx.stroke();
+                });
+            }
+
+            ctx.font = '700 12px "Inter", sans-serif';
+            ctx.fillStyle = '#e0f2fe';
+            ctx.textAlign = 'left';
+            let phaseText = '等待蒸鍍原子抵達基板 (請調升加熱電壓並開啟遮罩)...';
+            if (totalNm > 0 && state.currentLayer.thicknessNm < 12 && state.currentLayer.thicknessNm > 0) {
+                phaseText = `① ${METALS[state.metal].name} 正在進行 Volmer-Weber 島狀成核 (Island Nucleation)`;
+            } else if (totalNm >= 12 && state.stressLevel < 0.25) {
+                phaseText = `② 多層柱狀晶粒連續成長 (目前共 ${layers.length} 層金屬堆疊)`;
+            } else if (state.stressLevel >= 0.25) {
+                phaseText = '③ 降溫冷卻熱膨脹係數失配 → 產生張應力微裂紋 (Tensile Stress)';
+            }
+            ctx.fillText(phaseText, 14, 24);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.textAlign = 'center';
+            ctx.fillText(`SiO₂ / Si 基板 ｜ 總累積膜厚: ${totalNm.toFixed(1)} nm`, w / 2, h - 24);
+        }
+
+        function drawMicroTrench(ctx, w, h) {
+            const topY = 156;
+            const botY = h - 72;
+            const tL = w * 0.36;
+            const tR = w * 0.64;
+            const layers = getAllLayers();
+            const totalNm = getTotalThicknessNm();
+            const pxScale = totalNm > 0 ? Math.min(0.65, 52 / Math.max(40, totalNm)) : 0.5;
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, topY, tL, h - topY);
+            ctx.fillRect(tR, topY, w - tR, h - topY);
+            ctx.fillRect(tL, botY, tR - tL, h - botY);
+
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, topY); ctx.lineTo(tL, topY); ctx.lineTo(tL, botY);
+            ctx.lineTo(tR, botY); ctx.lineTo(tR, topY); ctx.lineTo(w, topY);
+            ctx.stroke();
+
+            if (totalNm > 0.2) {
+                let topAcc = 0;
+                let botAcc = 0;
+                layers.forEach(layer => {
+                    const lh = Math.max(2, layer.thicknessNm * pxScale);
+                    const bLh = lh * 0.76;
+                    ctx.fillStyle = METALS[layer.metal].css;
+                    ctx.fillRect(0, topY - topAcc - lh, tL, lh);
+                    ctx.fillRect(tR, topY - topAcc - lh, w - tR, lh);
+
+                    const overhang = Math.min((tR - tL) * 0.49, (topAcc + lh) * 0.72);
+                    const botMargin = Math.min((tR - tL) * 0.35, overhang * 0.85);
+                    ctx.fillRect(tL + botMargin, botY - botAcc - bLh, Math.max(8, (tR - tL) - botMargin * 2), bLh);
+
+                    topAcc += lh;
+                    botAcc += bLh;
+                });
+
+                const overhang = Math.min((tR - tL) * 0.49, topAcc * 0.72);
+                ctx.fillStyle = METALS[getTopLayerMetal()].css;
+                ctx.beginPath();
+                ctx.arc(tL, topY - topAcc * 0.35, overhang, -Math.PI * 0.5, Math.PI * 0.45);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(tR, topY - topAcc * 0.35, overhang, Math.PI * 0.55, Math.PI * 1.5);
+                ctx.fill();
+
+                if (overhang > (tR - tL) * 0.38) {
+                    ctx.font = '700 12px "Inter", sans-serif';
+                    ctx.fillStyle = '#fda4af';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('⚠️ 封口空洞 (Void)', w / 2, (topY + botY) / 2);
+                }
+            }
+
+            ctx.font = '700 12px "Inter", sans-serif';
+            ctx.fillStyle = '#fde68a';
+            ctx.textAlign = 'left';
+            ctx.fillText('PVD 強方向性沉積 → 轉角麵包狀懸垂 (Overhang) 與多層溝槽階梯覆蓋', 14, 24);
+        }
+
+        /* ====================================================================
+           6. 互動控制、電壓微調、遮罩開關、多層接續與參數速查表
+           ==================================================================== */
+        function setMacroDim(dim) {
+            state.macroDim = dim;
+            document.getElementById('btn-dim-2d').classList.toggle('active', dim === '2d');
+            document.getElementById('btn-dim-3d').classList.toggle('active', dim === '3d');
+            document.getElementById('macro-2d-container').style.display = dim === '2d' ? 'block' : 'none';
+            document.getElementById('three-container').style.display = dim === '3d' ? 'block' : 'none';
+            document.getElementById('toolbar-2d').style.display = dim === '2d' ? 'flex' : 'none';
+            document.getElementById('toolbar-3d').style.display = dim === '3d' ? 'flex' : 'none';
+
+            if (dim === '3d' && threeReady && renderer && camera) {
+                const c = document.getElementById('three-container');
+                const w = c.clientWidth || 640;
+                const h = c.clientHeight || 520;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+            }
+        }
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            document.getElementById('btn-view-real').classList.toggle('active', mode === 'real');
+            document.getElementById('btn-view-teach').classList.toggle('active', mode === 'teach');
+
+            // 同步控制 3D 空間標註與 2D 工具列提示，確保切換立即可見明顯差異
+            state.showLabels = (mode === 'teach');
+            const lblBtn = document.getElementById('btn-labels');
+            if (lblBtn) {
+                lblBtn.classList.toggle('active', state.showLabels);
+                lblBtn.textContent = state.showLabels ? '🏷️ 標註：開' : '🏷️ 標註：關';
+            }
+            const tb2d = document.getElementById('toolbar-2d-text');
+            if (tb2d) {
+                tb2d.innerHTML = mode === 'teach'
+                    ? '🎓 <strong>教學物理標註模式</strong>：顯示 0–45 cm 縱深標尺、Φ(θ) ∝ cosⁿθ 餘弦蒸發包絡線、分子束散射軌跡與完整構造參數（可點擊遮罩開關）'
+                    : '👁️ <strong>真實觀景窗模式</strong>：模擬透過石英觀景窗觀察高溫熔池白熾輻射（高真空下金屬蒸氣肉眼不可見；可點擊畫面中機械遮罩開關）';
+            }
+            rebuildBeamLines();
+        }
+
+        function toggleLabels() {
+            state.showLabels = !state.showLabels;
+            const btn = document.getElementById('btn-labels');
+            btn.classList.toggle('active', state.showLabels);
+            btn.textContent = state.showLabels ? '🏷️ 標註：開' : '🏷️ 標註：關';
+        }
+
+        function setStage(stg) {
+            state.stage = stg;
+            [1, 2, 3, 4, 5].forEach(i => {
+                const el = document.getElementById(`stg-${i}`);
+                if (!el) return;
+                el.classList.toggle('active', i === stg);
+                el.classList.toggle('done', i < stg);
+            });
+            if (stg === 2 && !state.skipDegas) state.degasDone = true;
+            if (stg < 5) state.stressLevel = 0;
+            setShutter(stg === 4);
+            updateWarningsAndDesc();
+        }
+
+        function setShutter(isOpen) {
+            state.shutterOpen = isOpen;
+            const btn = document.getElementById('btn-shutter');
+            if (btn) {
+                btn.className = 'btn ' + (isOpen ? 'shutter-btn-open' : 'shutter-btn-closed');
+                btn.textContent = isOpen ? '🔓 遮罩：開啟中 (點擊關閉)' : '🔒 遮罩：關閉中 (點擊開啟蒸鍍)';
+            }
+        }
+
+        function toggleShutter() {
+            const nextOpen = !state.shutterOpen;
+            if (nextOpen && state.stage !== 4) {
+                state.stage = 4;
+                [1, 2, 3, 4, 5].forEach(i => {
+                    const el = document.getElementById(`stg-${i}`);
+                    if (!el) return;
+                    el.classList.toggle('active', i === 4);
+                    el.classList.toggle('done', i < 4);
+                });
+            }
+            setShutter(nextOpen);
+            updateWarningsAndDesc();
+        }
+
+        function toggleAutoRun() {
+            state.autoRun = !state.autoRun;
+            const btn = document.getElementById('btn-autorun');
+            btn.classList.toggle('active', state.autoRun);
+            btn.textContent = state.autoRun ? '⏸️ 暫停演練' : '🎬 一鍵自動演練';
+            if (state.autoRun) {
+                resetProcess();
+                state.autoTimer = 0;
+                setStage(1);
+            }
+        }
+
+        function setSource(src) {
+            state.source = src;
+            document.getElementById('btn-src-ebeam').className = 'seg-btn' + (src === 'ebeam' ? ' active-cyan' : '');
+            document.getElementById('btn-src-thermal').className = 'seg-btn' + (src === 'thermal' ? ' active-amber' : '');
+            document.getElementById('val-source').textContent = src === 'ebeam' ? 'E-Beam 四穴坩堝' : '電阻熱鎢舟 (W Boat)';
+            updateVoltageUI();
+            rebuildBeamLines();
+            updateWarningsAndDesc();
+        }
+
+        function setMetal(m, keepShutter) {
+            if (state.currentLayer.thicknessNm > 0.1 && state.currentLayer.metal !== m) {
+                state.filmStack.push({
+                    metal: state.currentLayer.metal,
+                    thicknessNm: state.currentLayer.thicknessNm,
+                    timeSec: state.currentLayer.timeSec
+                });
+                state.currentLayer = { metal: m, thicknessNm: 0, timeSec: 0 };
+                if (!keepShutter) setShutter(false);
+            } else {
+                state.currentLayer.metal = m;
+            }
+            state.metal = m;
+            document.getElementById('sel-metal').value = m;
+            const liveSel = document.getElementById('sel-metal-live');
+            if (liveSel) liveSel.value = m;
+            const mat = METALS[m];
+            document.getElementById('val-mp').textContent = `起蒸 ${mat.tEvap4}°C`;
+            document.getElementById('metal-hint').textContent = `${mat.phaseMode} ｜ 熔點 ${mat.mp}°C`;
+            updateVoltageUI();
+            renderStackChips();
+            rebuildBeamLines();
+            updateWarningsAndDesc();
+        }
+
+        function setVoltage(val) {
+            state.voltage = Math.max(0, Math.min(10, Number(val)));
+            document.getElementById('sld-volt').value = state.voltage.toFixed(2);
+            updateVoltageUI();
+            updateWarningsAndDesc();
+        }
+
+        function nudgeVoltage(dv) {
+            setVoltage(Math.round((state.voltage + dv) * 100) / 100);
+        }
+
+        function applyRecommendedVoltage(autoStart = false) {
+            const mat = METALS[state.metal];
+            const range = state.source === 'ebeam' ? mat.recVoltEbeam : mat.recVoltThermal;
+            const midV = Math.round(((range[0] + range[1]) * 0.5) * 20) / 20;
+            setVoltage(midV);
+            // 手動點擊「🎯 建議電壓」時，確保進入 Stage 4 並開啟遮罩以立即開始蒸鍍
+            if (autoStart) {
+                if (state.stage !== 4) {
+                    setStage(4);
+                } else if (!state.shutterOpen && state.currentLayer.thicknessNm < state.targetThicknessNm) {
+                    setShutter(true);
+                }
+                updateVoltageUI();
+                updateWarningsAndDesc();
+            }
+        }
+
+        function updateVoltageUI() {
+            const mat = METALS[state.metal];
+            const tempC = getSourceTempC();
+            const range = state.source === 'ebeam' ? mat.recVoltEbeam : mat.recVoltThermal;
+            const vEl = document.getElementById('val-volt');
+            if (vEl) {
+                vEl.textContent = state.source === 'thermal'
+                    ? `${state.voltage.toFixed(2)} V (${Math.round(state.voltage * 22)} A)`
+                    : `${state.voltage.toFixed(2)} V (E-Gun)`;
+            }
+            const liveVoltEl = document.getElementById('live-volt-val');
+            if (liveVoltEl) liveVoltEl.textContent = `${state.voltage.toFixed(2)} V`;
+            const pct = Math.min(100, Math.max(0, (tempC / Math.max(800, mat.tEvap2 * 1.15)) * 100));
+            const fill = document.getElementById('temp-gauge-fill');
+            if (fill) fill.style.width = `${pct}%`;
+            const tNow = document.getElementById('volt-temp-now');
+            if (tNow) tNow.textContent = `溫度: ${tempC}°C (起蒸 ${mat.tEvap4}°C)`;
+            const recEl = document.getElementById('volt-rec-range');
+            if (recEl) recEl.textContent = `建議: ${range[0]}–${range[1]}V`;
+        }
+
+        function setTargetThickness(v) {
+            state.targetThicknessNm = Math.max(1, Number(v) || 25);
+        }
+
+        function setTargetTime(v) {
+            state.targetTimeSec = Math.max(0, Number(v) || 0);
+        }
+
+        function setTimeScale(s) {
+            state.timeScale = Number(s) || 5;
+        }
+
+        function lockAndSwitchNextMetal() {
+            setShutter(false);
+            if (state.currentLayer.thicknessNm > 0.05) {
+                state.filmStack.push({
+                    metal: state.currentLayer.metal,
+                    thicknessNm: state.currentLayer.thicknessNm,
+                    timeSec: state.currentLayer.timeSec
+                });
+            }
+            const nextMap = { Ti: 'Au', Cr: 'Au', Bi: 'Au', Au: 'Al', Al: 'Cu', Cu: 'Ti', Ag: 'Au', Ni: 'Au' };
+            const nextMetal = nextMap[state.metal] || 'Au';
+            state.currentLayer = { metal: nextMetal, thicknessNm: 0, timeSec: 0 };
+            state.metal = nextMetal;
+            document.getElementById('sel-metal').value = nextMetal;
+            const liveSel = document.getElementById('sel-metal-live');
+            if (liveSel) liveSel.value = nextMetal;
+            const mat = METALS[nextMetal];
+            document.getElementById('val-mp').textContent = `起蒸 ${mat.tEvap4}°C`;
+            document.getElementById('metal-hint').textContent = `${mat.phaseMode} ｜ 熔點 ${mat.mp}°C`;
+            applyRecommendedVoltage();
+            renderStackChips();
+            rebuildBeamLines();
+            updateWarningsAndDesc();
+        }
+
+        function renderStackChips() {
+            const box = document.getElementById('stack-chips');
+            if (!box) return;
+            const chips = [];
+            state.filmStack.forEach((l, i) => {
+                chips.push(`<span class="layer-chip"><span class="layer-dot" style="background:${METALS[l.metal].css}"></span>L${i + 1}: ${l.metal} ${l.thicknessNm.toFixed(1)}nm (${l.timeSec.toFixed(1)}s)</span>`);
+            });
+            const curIdx = state.filmStack.length + 1;
+            chips.push(`<span class="layer-chip active-layer"><span class="layer-dot" style="background:${METALS[state.metal].css}"></span>L${curIdx} [本層]: ${state.metal} ${state.currentLayer.thicknessNm.toFixed(1)}nm</span>`);
+            box.innerHTML = chips.join('<span style="color:#64748b;font-weight:800;">→</span>');
+        }
+
+        function setPressureLog(val) {
+            state.pressureLog = Number(val);
+            document.getElementById('val-press').textContent = formatSciPressure(state.pressureLog);
+            rebuildBeamLines();
+            updateWarningsAndDesc();
+        }
+
+        function onOptionChange() {
+            state.autoCloseShutter = document.getElementById('chk-autoclose').checked;
+            state.skipDegas = document.getElementById('chk-skip-degas').checked;
+            updateWarningsAndDesc();
+        }
+
+        function resetProcess() {
+            state.filmStack = [];
+            state.currentLayer = { metal: state.metal, thicknessNm: 0, timeSec: 0 };
+            state.stressLevel = 0;
+            state.liftoffState = 'ready';
+            state.liftoffProg = 0;
+            renderStackChips();
+            updateWarningsAndDesc();
+        }
+
+        function setMicroTab(tab) {
+            state.microTab = tab;
+            ['liftoff', 'growth', 'trench'].forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                if (el) el.classList.toggle('active', t === tab);
+            });
+            document.getElementById('liftoff-bar').style.display = tab === 'liftoff' ? 'flex' : 'none';
+        }
+
+        function setPRProfile(prof) {
+            state.prProfile = prof;
+            document.getElementById('sel-pr').value = prof;
+            state.liftoffState = 'ready';
+            state.liftoffProg = 0;
+            updateWarningsAndDesc();
+        }
+
+        function triggerLiftOff() {
+            if (getTotalThicknessNm() < 3) {
+                state.currentLayer.thicknessNm = Math.max(25, state.targetThicknessNm);
+            }
+            const bottomMetal = getBottomLayerMetal();
+            if (METALS[bottomMetal].needsAdhesion) {
+                state.liftoffResult = 'delam';
+            } else if (state.prProfile !== 'undercut') {
+                state.liftoffResult = 'ears';
+            } else {
+                state.liftoffResult = 'clean';
+            }
+            setShutter(false);
+            state.liftoffState = 'dissolving';
+            state.liftoffProg = 0;
+        }
+
+        function resetLiftOffOnly() {
+            state.liftoffState = 'ready';
+            state.liftoffProg = 0;
+        }
+
+        function openParamModal() {
+            renderParamTable();
+            document.getElementById('param-modal').classList.add('open');
+        }
+
+        function closeParamModal() {
+            document.getElementById('param-modal').classList.remove('open');
+        }
+
+        function renderParamTable() {
+            const tbody = document.getElementById('param-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = Object.keys(METALS).map(k => {
+                const m = METALS[k];
+                const vRec = state.source === 'ebeam' ? m.recVoltEbeam : m.recVoltThermal;
+                const sel = k === state.metal ? 'selected-row' : '';
+                return `<tr class="${sel}" onclick="selectMetalFromModal('${k}')">
+                    <td><span class="layer-dot" style="display:inline-block;vertical-align:middle;margin-right:6px;background:${m.css}"></span><strong>${m.name}</strong></td>
+                    <td style="font-family:monospace;">${m.mp} °C</td>
+                    <td style="font-family:monospace;color:#fde68a;"><strong>${m.tEvap4} °C</strong></td>
+                    <td style="font-family:monospace;color:#fca5a5;">${m.tEvap2} °C</td>
+                    <td style="font-family:monospace;">${m.density} g/cm³ / ${m.rhoIdeal} μΩ·cm</td>
+                    <td><strong>${m.boatRec}</strong><br><span style="color:#94a3b8;font-size:0.7rem;">${m.note}</span></td>
+                    <td style="font-family:monospace;color:#38bdf8;"><strong>${vRec[0]}–${vRec[1]} V</strong></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function selectMetalFromModal(key) {
+            setMetal(key, false);
+            applyRecommendedVoltage();
+            closeParamModal();
+        }
+
+        function applyPreset(n) {
+            [0, 1, 2, 3, 4].forEach(i => {
+                const el = document.getElementById(`pre-${i}`);
+                if (el) el.classList.toggle('active', i === n);
+            });
+            state.autoRun = false;
+            document.getElementById('btn-autorun').classList.remove('active');
+            document.getElementById('btn-autorun').textContent = '🎬 一鍵自動演練';
+            state.stressLevel = 0;
+            state.liftoffState = 'ready';
+            state.liftoffProg = 0;
+            document.getElementById('chk-skip-degas').checked = false;
+            state.skipDegas = false;
+
+            if (n === 0) {
+                state.filmStack = [];
+                state.currentLayer = { metal: 'Bi', thicknessNm: 0, timeSec: 0 };
+                setSource('thermal'); setMetal('Bi', true); setVoltage(4.30); setPressureLog(-6.0);
+                document.getElementById('sld-press').value = -6.0;
+                document.getElementById('inp-target-nm').value = 25; setTargetThickness(25);
+                setMicroTab('liftoff'); setPRProfile('undercut'); setStage(4);
+            } else if (n === 1) {
+                state.filmStack = [{ metal: 'Ti', thicknessNm: 5.0, timeSec: 12.5 }];
+                state.currentLayer = { metal: 'Au', thicknessNm: 0, timeSec: 0 };
+                setSource('ebeam'); setMetal('Au', true); setVoltage(5.50); setPressureLog(-6.5);
+                document.getElementById('sld-press').value = -6.5;
+                document.getElementById('inp-target-nm').value = 40; setTargetThickness(40);
+                setMicroTab('liftoff'); setPRProfile('undercut'); setStage(4);
+            } else if (n === 2) {
+                state.filmStack = [];
+                state.currentLayer = { metal: 'Al', thicknessNm: 0, timeSec: 0 };
+                setSource('thermal'); setMetal('Al', true); setVoltage(7.15); setPressureLog(-6.0);
+                document.getElementById('sld-press').value = -6.0;
+                document.getElementById('inp-target-nm').value = 50; setTargetThickness(50);
+                setMicroTab('growth'); setStage(4);
+            } else if (n === 3) {
+                state.filmStack = [{ metal: 'Ti', thicknessNm: 5.0, timeSec: 10.0 }];
+                state.currentLayer = { metal: 'Au', thicknessNm: 50.0, timeSec: 32.0 };
+                setSource('ebeam'); setMetal('Au', true); setVoltage(5.50); setPressureLog(-6.0);
+                setMicroTab('liftoff'); setPRProfile('vertical'); setStage(4);
+                renderStackChips();
+                setTimeout(() => triggerLiftOff(), 120);
+            } else if (n === 4) {
+                state.filmStack = [];
+                state.currentLayer = { metal: 'Au', thicknessNm: 50.0, timeSec: 35.0 };
+                setSource('thermal'); setMetal('Au', true); setVoltage(7.90); setPressureLog(-6.0);
+                setMicroTab('liftoff'); setPRProfile('undercut'); setStage(4);
+                renderStackChips();
+                setTimeout(() => triggerLiftOff(), 120);
+            }
+            renderStackChips();
+        }
+
+        function updateWarningsAndDesc() {
+            const warnEl = document.getElementById('warning-banner');
+            const warnTxt = document.getElementById('warning-text');
+            const mat = METALS[state.metal];
+            const tempC = getSourceTempC();
+            let warn = '';
+
+            if (state.source === 'thermal' && (state.metal === 'Ti' || state.metal === 'Ni')) {
+                warn = `載台建議：${mat.name}（熔點 ${mat.mp}°C / 起蒸 ${mat.tEvap4}°C）在鎢舟高溫下易與鎢形成脆性合金，實務建議切換至「⚡ 電子束坩堝 (E-Beam)」。`;
+            } else if ((state.stage === 3 || state.stage === 4) && tempC < mat.tEvap4 - 40) {
+                warn = `電壓偏低：目前源頭溫度 ${tempC}°C 尚未達到 ${mat.name} 的起蒸溫度 (${mat.tEvap4}°C @ 10⁻⁴ Torr)，請調升加熱電壓或點擊「🎯 建議電壓」。`;
+            } else if (METALS[getBottomLayerMetal()].needsAdhesion) {
+                warn = `附著力風險：最底層為 ${METALS[getBottomLayerMetal()].name} 直接鍍於 SiO₂ 上，附著力極差！建議清空後先鍍 5 nm Ti 或 Cr 黏著層，再換鍍 ${state.metal}。`;
+            } else if (state.pressureLog > -4.5 || state.skipDegas) {
+                warn = '真空與純度警告：腔體殘餘氣體或未除氣水氣會造成蒸氣分子散射並氧化金屬薄膜，導致薄膜電阻率大幅飆升！';
+            }
+
+            if (warn) {
+                warnEl.classList.add('show');
+                warnTxt.textContent = warn;
+            } else {
+                warnEl.classList.remove('show');
+            }
+
+            const desc = document.getElementById('physics-desc');
+            const mfp = getMeanFreePathCm();
+            const mfpTxt = mfp >= 1000 ? `${(mfp / 100).toFixed(1)} m` : `${mfp.toFixed(1)} cm`;
+            const stackStr = getAllLayers().map((l, i) => `L${i + 1} ${l.metal}(${l.thicknessNm.toFixed(1)}nm)`).join(' → ') || '尚未沉積';
+            desc.innerHTML = `<strong>${mat.name}</strong>（熔點 ${mat.mp}°C、10⁻⁴ Torr 起蒸溫 <strong>${mat.tEvap4}°C</strong>、10⁻² Torr 快蒸溫 ${mat.tEvap2}°C）：${mat.note} 目前加熱電壓 <strong>${state.voltage.toFixed(2)} V</strong>（源溫 ${tempC}°C）、平均自由徑 λ ≈ <strong>${mfpTxt}</strong>，遮罩狀態：<strong>${state.shutterOpen ? '開啟 (沉積中)' : '關閉 (阻隔中)'}</strong>，晶圓堆疊：<strong>${stackStr}</strong>。`;
+        }
+
+        function updateTelemetry() {
+            const mfp = getMeanFreePathCm();
+            const tempC = getSourceTempC();
+            const bb = tempToBlackbody(tempC);
+            const rate = getDepositionRate();
+            const rho = getResistivity();
+            const totalNm = getTotalThicknessNm();
+            const layerCount = getAllLayers().length;
+
+            document.getElementById('m-press').textContent = formatSciPressure(state.pressureLog);
+            document.getElementById('m-press-sub').textContent = state.pressureLog <= -5.5 ? '高真空 (High Vacuum)' : (state.pressureLog <= -4.5 ? '中真空 (碰撞增加)' : '低真空 (嚴重散射)');
+            document.getElementById('m-mfp').textContent = mfp >= 1000 ? `${(mfp / 100).toFixed(1)} m` : `${mfp.toFixed(1)} cm`;
+            document.getElementById('m-temp-num').textContent = `${tempC} °C`;
+            document.getElementById('bb-swatch').style.background = bb.css;
+            document.getElementById('m-temp-sub').textContent = bb.label;
+
+            document.getElementById('m-rate').textContent = `${rate.toFixed(2)} Å/s`;
+            const liveRateEl = document.getElementById('live-rate-val');
+            if (liveRateEl) liveRateEl.textContent = `${rate.toFixed(2)} Å/s`;
+            document.getElementById('m-rate-sub').textContent = (state.stage === 4 && state.shutterOpen) ? '遮罩開啟・沉積中' : (rate > 0 ? '遮罩關閉・穩速待機' : '未達起蒸溫度');
+
+            document.getElementById('m-thick').textContent = `${state.currentLayer.thicknessNm.toFixed(1)} / ${totalNm.toFixed(1)} nm`;
+            document.getElementById('m-thick-sub').textContent = `共 ${Math.max(1, layerCount)} 層 ｜ 本層目標 ${state.targetThicknessNm} nm`;
+            document.getElementById('val-timer').textContent = `${state.currentLayer.timeSec.toFixed(1)} s`;
+
+            document.getElementById('m-rho').textContent = `${rho.toFixed(2)} μΩ·cm`;
+
+            const lamp = document.getElementById('qual-lamp');
+            const qTxt = document.getElementById('m-qual-txt');
+            const qSub = document.getElementById('m-qual-sub');
+            if (state.pressureLog > -4.5 || state.skipDegas) {
+                lamp.style.background = '#f43f5e'; lamp.style.boxShadow = '0 0 8px #f43f5e';
+                qTxt.style.color = '#fda4af'; qTxt.textContent = '汙染風險';
+                qSub.textContent = '殘餘氣體/水氣過高';
+            } else if (METALS[getBottomLayerMetal()].needsAdhesion) {
+                lamp.style.background = '#f59e0b'; lamp.style.boxShadow = '0 0 8px #f59e0b';
+                qTxt.style.color = '#fde68a'; qTxt.textContent = '附著力弱';
+                qSub.textContent = '底層缺 Ti/Cr 黏著層';
+            } else {
+                lamp.style.background = '#10b981'; lamp.style.boxShadow = '0 0 8px #10b981';
+                qTxt.style.color = '#a7f3d0'; qTxt.textContent = '優良';
+                qSub.textContent = '高純度・附著力佳';
+            }
+        }
+
+        /* ====================================================================
+           7. 主動畫迴圈 (60fps)
+           ==================================================================== */
+        let lastTs = 0;
+        let lastChipUpdate = 0;
+
+        function animate(ts) {
+            const dt = lastTs ? Math.max(0, Math.min(0.05, (ts - lastTs) / 1000)) : 0.016;
+            lastTs = ts;
+            state.simTime += dt;
+
+            if (state.autoRun) {
+                state.autoTimer += dt;
+                if (state.stage === 1 && state.autoTimer > 2.0) { state.autoTimer = 0; setStage(2); }
+                else if (state.stage === 2 && state.autoTimer > 2.0) { state.autoTimer = 0; setStage(3); }
+                else if (state.stage === 3 && state.autoTimer > 2.0) { state.autoTimer = 0; setStage(4); }
+                else if (state.stage === 4 && state.currentLayer.thicknessNm >= state.targetThicknessNm) {
+                    state.autoTimer = 0; setStage(5);
+                } else if (state.stage === 5 && state.autoTimer > 3.0) {
+                    state.autoRun = false;
+                    document.getElementById('btn-autorun').classList.remove('active');
+                    document.getElementById('btn-autorun').textContent = '🎬 一鍵自動演練';
+                }
+            }
+
+            const targetShutter = state.shutterOpen ? 1.0 : 0.0;
+            state.shutterOpenFrac += (targetShutter - state.shutterOpenFrac) * Math.min(1, dt * 7);
+
+            const targetIr = (state.stage === 2 && !state.skipDegas) ? 1.0 : 0.0;
+            state.irGlow += (targetIr - state.irGlow) * Math.min(1, dt * 5);
+
+            if (state.stage === 4 && state.shutterOpen && state.shutterOpenFrac > 0.55 && state.liftoffState === 'ready') {
+                const rateAps = getDepositionRate();
+                if (rateAps > 0) {
+                    const simDt = dt * state.timeScale;
+                    const dNm = (rateAps * 0.1) * simDt;
+                    state.currentLayer.timeSec += simDt;
+                    state.currentLayer.thicknessNm = Math.min(500, state.currentLayer.thicknessNm + dNm);
+
+                    const hitThick = state.autoCloseShutter && state.targetThicknessNm > 0 && state.currentLayer.thicknessNm >= state.targetThicknessNm;
+                    const hitTime = state.autoCloseShutter && state.targetTimeSec > 0 && state.currentLayer.timeSec >= state.targetTimeSec;
+                    if (hitThick) {
+                        state.currentLayer.thicknessNm = state.targetThicknessNm;
+                        setShutter(false);
+                        renderStackChips();
+                        updateWarningsAndDesc();
+                    } else if (hitTime) {
+                        state.currentLayer.timeSec = state.targetTimeSec;
+                        setShutter(false);
+                        renderStackChips();
+                        updateWarningsAndDesc();
+                    }
+                }
+            }
+
+            if (ts - lastChipUpdate > 200) {
+                lastChipUpdate = ts;
+                renderStackChips();
+            }
+
+            if (state.stage === 5 && getTotalThicknessNm() > 10) {
+                state.stressLevel = Math.min(1.0, state.stressLevel + dt * 0.35);
+            }
+
+            if (state.liftoffState === 'dissolving') {
+                state.liftoffProg = Math.min(1.0, state.liftoffProg + dt * 0.65);
+                if (state.liftoffProg >= 1.0) {
+                    state.liftoffState = 'done';
+                }
+            }
+
+            if (state.macroDim === '2d') {
+                drawMacro2D();
+            } else {
+                updateThreeScene(dt);
+            }
+            drawMicroCanvas();
+            updateTelemetry();
+
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            if (state.macroDim === '3d' && threeReady && renderer && camera) {
+                const c = document.getElementById('three-container');
+                const w = c.clientWidth || 640;
+                const h = c.clientHeight || 520;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+            }
+        });
+
+        window.onload = function () {
+            initMicroIslands();
+            initThreeScene();
+            applyPreset(0);
+            setMacroDim('2d');
+            setViewMode('real');
+
+            // 支援直接點擊 2D 腔體內的機械遮罩區域快速開關
+            const macro2dCanvas = document.getElementById('canvas-macro-2d');
+            if (macro2dCanvas) {
+                macro2dCanvas.addEventListener('mousemove', (e) => {
+                    const rect = macro2dCanvas.getBoundingClientRect();
+                    const mx = e.clientX - rect.left;
+                    const my = e.clientY - rect.top;
+                    const hit = mx >= shutterHitBox.x && mx <= shutterHitBox.x + shutterHitBox.w &&
+                                my >= shutterHitBox.y && my <= shutterHitBox.y + shutterHitBox.h;
+                    macro2dCanvas.style.cursor = hit ? 'pointer' : 'default';
+                });
+                macro2dCanvas.addEventListener('click', (e) => {
+                    const rect = macro2dCanvas.getBoundingClientRect();
+                    const mx = e.clientX - rect.left;
+                    const my = e.clientY - rect.top;
+                    if (mx >= shutterHitBox.x && mx <= shutterHitBox.x + shutterHitBox.w &&
+                        my >= shutterHitBox.y && my <= shutterHitBox.y + shutterHitBox.h) {
+                        toggleShutter();
+                    }
+                });
+            }
+
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
