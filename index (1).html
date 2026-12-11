@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>物理教學資源 | 首頁公告</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; display: flex; height: 100vh; background-color: #f8f9fa; }
+        #sidebar { width: 250px; background-color: #343a40; color: white; padding: 20px; overflow-y: auto; flex-shrink: 0; }
+        #sidebar h2 { font-size: 1.2rem; margin-bottom: 20px; color: #f8f9fa; border-bottom: 1px solid #4f5962; padding-bottom: 10px; }
+        #sidebar ul { list-style-type: none; padding: 0; margin: 0; }
+        #sidebar a { text-decoration: none; color: inherit; display: block; margin-bottom: 5px; }
+        #sidebar li { padding: 12px 10px; border-radius: 5px; cursor: pointer; color: #ced4da; transition: 0.2s; }
+        #sidebar a:hover li, #sidebar li.active { color: #fff; background-color: #495057; }
+
+        /* 母選單按鈕樣式（沿用原本按鈕外觀，僅調整文字與箭頭對齊） */
+        #sidebar li.submenu-btn {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+        #sidebar .arrow {
+            transition: transform 0.2s ease;
+        }
+        #sidebar a.open .arrow {
+            transform: rotate(90deg);
+        }
+        #sidebar a.open li.submenu-btn {
+            color: #fff;
+            background-color: #3f474e;
+        }
+
+        /* 子選單：平常預設關閉 */
+        #sidebar ul.submenu-list {
+            display: none;
+            margin: 4px 0 8px 12px;
+            padding-left: 10px;
+            border-left: 2px solid rgba(13, 110, 253, 0.65);
+        }
+        #sidebar ul.submenu-list.open {
+            display: block;
+        }
+        #sidebar ul.submenu-list li {
+            padding: 9px 10px;
+            font-size: 0.92rem;
+        }
+
+        #content { flex-grow: 1; padding: 40px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; }
+        .card { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); max-width: 800px; width: 100%; }
+        h1 { color: #212529; margin-top: 0; border-bottom: 3px solid #0d6efd; padding-bottom: 10px; display: inline-block; }
+        p { line-height: 1.7; color: #495057; font-size: 1.1rem; }
+        .box { margin-top: 25px; padding: 25px; border-radius: 8px; border-left: 5px solid; }
+        .box-announcement { background: #e8f4f8; border-color: #0d6efd; }
+        .box-guide { background: #fff3cd; border-color: #ffc107; }
+        .box h3 { margin-top: 0; color: #212529; }
+        .box ul { line-height: 1.8; padding-left: 20px; color: #495057; font-size: 1.05rem; }
+        .highlight { font-weight: bold; color: #dc3545; }
+    </style>
+</head>
+<body>
+
+<div id="sidebar">
+    <h2>物理實驗選單</h2>
+    <ul>
+        <a href="index.html"><li class="active">首頁公告與指引</li></a>
+        <!--<a href="light_id.html"><li>光的繞射及干涉</li></a>-->
+
+        <!-- 母選單按鈕：結構與其他連結相同，自動套用原本按鈕樣式 -->
+        <a href="javascript:void(0)" onclick="toggleSubmenu('semiconductor-menu', this)">
+            <li class="submenu-btn">
+                <span>半導體物理與製程</span>
+                <span class="arrow">▸</span>
+            </li>
+        </a>
+
+        <!-- 子選單：平常預設關閉 -->
+        <ul id="semiconductor-menu" class="submenu-list">
+            <a href="electric_hole.html"><li>電子電洞導電</li></a>
+            <a href="si_n_p_p_b.html"><li>3A族和 5A族摻雜</li></a>
+            <a href="nmos_pmos.html"><li>N-type 和 P-type</li></a>
+            <a href="cz.html"><li>CZ法拉晶</li></a>
+            <a href="fz.html"><li>FZ法拉晶</li></a>
+            <a href="3d.html"><li>晶圓成片</li></a>
+            <a href="ion_implantation.html"><li>離子佈植</li></a>
+            <a href="litho.html"><li>曝光顯影</li></a>
+            <a href="deposition.html"><li>金屬蒸鍍</li></a>
+        </ul>
+    </ul>
+</div>
+
+<div id="content">
+    <div class="card">
+        <h1>線上物理互動實驗室</h1>
+        <p>歡迎來到本教學資源網站。這裡是為高中物理課程設計的虛擬實驗室，請透過左側選單選擇你要進行的實驗單元。</p>
+        
+        <div class="box box-announcement">
+            <h3>📌 最新公告 (2026.11)</h3>
+            <ul>
+                <li><strong>目前沒有：）</strong></li>
+            </ul>
+        </div>
+
+        <div class="box box-guide">
+            <h3>💡 學生操作指引</h3>
+            <p>在進入實驗頁面後，請留意以下操作重點：</p>
+            <ul>
+                <li>請善用畫面上的<strong>數值拉桿</strong>，動態觀察物理量變化的結果。</li>
+                <li>若畫面顯示異常或卡頓，請嘗試重新整理網頁。</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleSubmenu(menuId, btn) {
+        const menu = document.getElementById(menuId);
+        if (!menu) return;
+        menu.classList.toggle('open');
+        btn.classList.toggle('open');
+    }
+</script>
+
+</body>
+</html>
