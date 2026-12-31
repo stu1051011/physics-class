@@ -1,0 +1,2957 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>半導體曝光顯影互動模擬器 Pro | Photolithography & Electrode Process Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <style>
+    :root {
+      --bg-main: #070c17;
+      --bg-card: #0f172a;
+      --border-subtle: #1e293b;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif;
+      background-color: var(--bg-main);
+      color: #e2e8f0;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', Consolas, Menlo, monospace;
+    }
+
+    .panel-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(10, 15, 28, 0.98) 100%);
+      border: 1px solid #1e293b;
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.78);
+    }
+
+    .canvas-frame {
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.22), 0 8px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    .touch-none-canvas {
+      touch-action: none;
+    }
+
+    /* 基礎按鈕 */
+    .lab-btn {
+      background: #162033;
+      color: #cbd5e1;
+      border: 1px solid #28354d;
+      transition: all 0.16s ease;
+      cursor: pointer;
+    }
+    .lab-btn:hover:not(:disabled) {
+      background: #1e2d47;
+      border-color: #475569;
+      color: #f8fafc;
+    }
+    .lab-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    /* 選取亮起狀態 */
+    .btn-active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.36) 0%, rgba(56, 189, 248, 0.18) 100%) !important;
+      border-color: #38bdf8 !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.45), inset 0 0 8px rgba(56, 189, 248, 0.2) !important;
+    }
+    .btn-active-amber {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.36) 0%, rgba(217, 119, 6, 0.18) 100%) !important;
+      border-color: #f59e0b !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.45), inset 0 0 8px rgba(245, 158, 11, 0.2) !important;
+    }
+    .btn-active-emerald {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.36) 0%, rgba(5, 150, 105, 0.18) 100%) !important;
+      border-color: #34d399 !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      box-shadow: 0 0 14px rgba(52, 211, 153, 0.45), inset 0 0 8px rgba(52, 211, 153, 0.2) !important;
+    }
+    .btn-active-rose {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.36) 0%, rgba(225, 29, 72, 0.18) 100%) !important;
+      border-color: #fb7185 !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      box-shadow: 0 0 14px rgba(251, 113, 133, 0.45), inset 0 0 8px rgba(251, 113, 133, 0.2) !important;
+    }
+    .btn-active-violet {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.38) 0%, rgba(124, 58, 237, 0.2) 100%) !important;
+      border-color: #a78bfa !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      box-shadow: 0 0 14px rgba(167, 139, 250, 0.45), inset 0 0 8px rgba(167, 139, 250, 0.2) !important;
+    }
+
+    /* 滑桿 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #070c17;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* 折疊區塊 */
+    details > summary {
+      list-style: none;
+      cursor: pointer;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    details[open] > summary .chevron {
+      transform: rotate(180deg);
+    }
+    .chevron {
+      transition: transform 0.18s ease;
+    }
+
+    /* 提示吐司 */
+    #toast-msg {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+  <!-- Tailwind CSS 3.4.17 預先編譯並內嵌，離線可用；若新增 class 需重新編譯 -->
+  <style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-4{bottom:1rem}.bottom-5{bottom:1.25rem}.left-1\/2{left:50%}.right-2{right:.5rem}.right-4{right:1rem}.top-0{top:0}.top-2{top:.5rem}.z-30{z-index:30}.z-50{z-index:50}.z-\[60\]{z-index:60}.mx-0\.5{margin-left:.125rem;margin-right:.125rem}.mx-auto{margin-left:auto;margin-right:auto}.ml-1{margin-left:.25rem}.mr-1{margin-right:.25rem}.mt-0\.5{margin-top:.125rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.aspect-square{aspect-ratio:1/1}.h-2\.5{height:.625rem}.h-3{height:.75rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-9{height:2.25rem}.h-auto{height:auto}.h-full{height:100%}.max-h-\[calc\(100vh-92px\)\]{max-height:calc(100vh - 92px)}.min-h-screen{min-height:100vh}.w-16{width:4rem}.w-2{width:.5rem}.w-2\.5{width:.625rem}.w-20{width:5rem}.w-3{width:.75rem}.w-3\.5{width:.875rem}.w-5{width:1.25rem}.w-9{width:2.25rem}.w-\[240px\]{width:240px}.w-\[46px\]{width:46px}.w-full{width:100%}.w-px{width:1px}.min-w-\[56px\]{min-width:56px}.min-w-\[58px\]{min-width:58px}.max-w-\[1780px\]{max-width:1780px}.max-w-\[380px\]{max-width:380px}.max-w-\[460px\]{max-width:460px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.translate-y-2{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-y-2{--tw-translate-y:0.5rem}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-crosshair{cursor:crosshair}.cursor-ns-resize{cursor:ns-resize}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.items-stretch{align-items:stretch}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.whitespace-nowrap{white-space:nowrap}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-md{border-radius:.375rem}.rounded-sm{border-radius:.125rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400\/60{border-color:rgba(251,191,36,.6)}.border-amber-500\/35{border-color:rgba(245,158,11,.35)}.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-emerald-500\/35{border-color:rgba(16,185,129,.35)}.border-emerald-500\/40{border-color:rgba(16,185,129,.4)}.border-rose-500\/40{border-color:rgba(244,63,94,.4)}.border-rose-500\/45{border-color:rgba(244,63,94,.45)}.border-sky-400{--tw-border-opacity:1;border-color:rgb(56 189 248/var(--tw-border-opacity,1))}.border-sky-400\/60{border-color:rgba(56,189,248,.6)}.border-sky-500\/25{border-color:rgba(14,165,233,.25)}.border-sky-500\/30{border-color:rgba(14,165,233,.3)}.border-sky-500\/35{border-color:rgba(14,165,233,.35)}.border-sky-500\/40{border-color:rgba(14,165,233,.4)}.border-slate-400{--tw-border-opacity:1;border-color:rgb(148 163 184/var(--tw-border-opacity,1))}.border-slate-500{--tw-border-opacity:1;border-color:rgb(100 116 139/var(--tw-border-opacity,1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.border-slate-800\/80{border-color:rgba(30,41,59,.8)}.border-slate-800\/90{border-color:rgba(30,41,59,.9)}.border-violet-500\/40{border-color:rgba(139,92,246,.4)}.bg-\[\#070b14\]{--tw-bg-opacity:1;background-color:rgb(7 11 20/var(--tw-bg-opacity,1))}.bg-\[\#070c17\]\/90{background-color:rgba(7,12,23,.9)}.bg-\[\#0b1120\]\/95{background-color:rgba(11,17,32,.95)}.bg-\[\#0f172a\]{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-amber-500\/15{background-color:rgba(245,158,11,.15)}.bg-amber-500\/20{background-color:rgba(245,158,11,.2)}.bg-amber-950\/50{background-color:rgba(69,26,3,.5)}.bg-emerald-400{--tw-bg-opacity:1;background-color:rgb(52 211 153/var(--tw-bg-opacity,1))}.bg-emerald-500\/15{background-color:rgba(16,185,129,.15)}.bg-emerald-500\/20{background-color:rgba(16,185,129,.2)}.bg-emerald-950\/50{background-color:rgba(2,44,34,.5)}.bg-rose-500\/20{background-color:rgba(244,63,94,.2)}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.bg-sky-400{--tw-bg-opacity:1;background-color:rgb(56 189 248/var(--tw-bg-opacity,1))}.bg-sky-500\/10{background-color:rgba(14,165,233,.1)}.bg-sky-500\/15{background-color:rgba(14,165,233,.15)}.bg-sky-500\/20{background-color:rgba(14,165,233,.2)}.bg-sky-500\/25{background-color:rgba(14,165,233,.25)}.bg-sky-950\/40{background-color:rgba(8,47,73,.4)}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225/var(--tw-bg-opacity,1))}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-900\/80{background-color:rgba(15,23,42,.8)}.bg-slate-900\/85{background-color:rgba(15,23,42,.85)}.bg-slate-900\/90{background-color:rgba(15,23,42,.9)}.bg-slate-900\/95{background-color:rgba(15,23,42,.95)}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/85{background-color:rgba(2,6,23,.85)}.bg-violet-950\/40{background-color:rgba(46,16,101,.4)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-sky-500{--tw-gradient-from:#0ea5e9 var(--tw-gradient-from-position);--tw-gradient-to:rgba(14,165,233,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-sky-600{--tw-gradient-from:#0284c7 var(--tw-gradient-from-position);--tw-gradient-to:rgba(2,132,199,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.via-cyan-600{--tw-gradient-to:rgba(8,145,178,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),#0891b2 var(--tw-gradient-via-position),var(--tw-gradient-to)}.to-indigo-600{--tw-gradient-to:#4f46e5 var(--tw-gradient-to-position)}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.pb-2{padding-bottom:.5rem}.pt-0\.5{padding-top:.125rem}.pt-1{padding-top:.25rem}.pt-1\.5{padding-top:.375rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.text-\[10\.5px\]{font-size:10.5px}.text-\[10px\]{font-size:10px}.text-\[11\.5px\]{font-size:11.5px}.text-\[11px\]{font-size:11px}.text-\[9\.5px\]{font-size:9.5px}.text-\[9px\]{font-size:9px}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-normal{font-weight:400}.font-semibold{font-weight:600}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133/var(--tw-text-opacity,1))}.text-sky-100{--tw-text-opacity:1;color:rgb(224 242 254/var(--tw-text-opacity,1))}.text-sky-200{--tw-text-opacity:1;color:rgb(186 230 253/var(--tw-text-opacity,1))}.text-sky-200\/90{color:rgba(186,230,253,.9)}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252/var(--tw-text-opacity,1))}.text-sky-400{--tw-text-opacity:1;color:rgb(56 189 248/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-300\/90{color:rgba(203,213,225,.9)}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-violet-200{--tw-text-opacity:1;color:rgb(221 214 254/var(--tw-text-opacity,1))}.text-violet-300{--tw-text-opacity:1;color:rgb(196 181 253/var(--tw-text-opacity,1))}.text-violet-300\/80{color:rgba(196,181,253,.8)}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.no-underline{text-decoration-line:none}.accent-sky-400{accent-color:#38bdf8}.accent-violet-400{accent-color:#a78bfa}.opacity-0{opacity:0}.opacity-40{opacity:.4}.opacity-80{opacity:.8}.opacity-85{opacity:.85}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-2xl,.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-sky-500\/25{--tw-shadow-color:rgba(14,165,233,.25);--tw-shadow:var(--tw-shadow-colored)}.shadow-sky-900\/40{--tw-shadow-color:rgba(12,74,110,.4);--tw-shadow:var(--tw-shadow-colored)}.outline{outline-style:solid}.invert{--tw-invert:invert(100%)}.filter,.invert{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.selection\:bg-sky-500\/30 ::-moz-selection{background-color:rgba(14,165,233,.3)}.selection\:bg-sky-500\/30 ::selection{background-color:rgba(14,165,233,.3)}.selection\:text-sky-200 ::-moz-selection{--tw-text-opacity:1;color:rgb(186 230 253/var(--tw-text-opacity,1))}.selection\:text-sky-200 ::selection{--tw-text-opacity:1;color:rgb(186 230 253/var(--tw-text-opacity,1))}.selection\:bg-sky-500\/30::-moz-selection{background-color:rgba(14,165,233,.3)}.selection\:bg-sky-500\/30::selection{background-color:rgba(14,165,233,.3)}.selection\:text-sky-200::-moz-selection{--tw-text-opacity:1;color:rgb(186 230 253/var(--tw-text-opacity,1))}.selection\:text-sky-200::selection{--tw-text-opacity:1;color:rgb(186 230 253/var(--tw-text-opacity,1))}.hover\:border-emerald-400:hover{--tw-border-opacity:1;border-color:rgb(52 211 153/var(--tw-border-opacity,1))}.hover\:border-sky-400:hover{--tw-border-opacity:1;border-color:rgb(56 189 248/var(--tw-border-opacity,1))}.hover\:bg-rose-500:hover{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.hover\:bg-slate-800\/50:hover{background-color:rgba(30,41,59,.5)}.hover\:from-sky-500:hover{--tw-gradient-from:#0ea5e9 var(--tw-gradient-from-position);--tw-gradient-to:rgba(14,165,233,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.hover\:to-indigo-500:hover{--tw-gradient-to:#6366f1 var(--tw-gradient-to-position)}.hover\:text-slate-200:hover{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:col-span-6{grid-column:span 6/span 6}.sm\:inline{display:inline}.sm\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.sm\:p-4{padding:1rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}}@media (min-width:1024px){.lg\:col-span-4{grid-column:span 4/span 4}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}}@media (min-width:1280px){.xl\:inline{display:inline}}</style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- 輕量訊息通知 (取代 alert) -->
+  <div id="toast-msg" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-xl bg-slate-900/95 border border-sky-400/60 text-sky-100 text-xs font-bold shadow-2xl pointer-events-none opacity-0 translate-y-2">
+    已執行操作
+  </div>
+
+  <!-- 頂部儀器標題列 -->
+  <header class="border-b border-slate-800/90 bg-[#070c17]/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1780px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 via-cyan-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-tight flex flex-wrap items-center gap-2">
+            <span>半導體曝光顯影互動模擬器 Pro</span>
+            <span class="text-[10px] font-mono-tech font-semibold text-sky-400 px-2 py-0.5 rounded-md bg-sky-500/10 border border-sky-500/30">
+              Photolithography &amp; Electrode Process Lab
+            </span>
+          </h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">
+            物理微米向量 CAD・波長繞射／駐波／負光阻膨脹・濕蝕刻／RIE／Lift-off・CD 線寬量測與雙層對準
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a id="btn-back-home" href="../index.html" class="lab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-emerald-300 border-emerald-500/40 hover:border-emerald-400 no-underline" title="返回實驗室首頁">
+          <span>← 返回實驗室首頁</span>
+        </a>
+        <button id="btn-enter-fs-top" class="lab-btn px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 text-sky-300 border-sky-500/40 hover:border-sky-400">
+          <span>⛶ 全螢幕細部設計</span>
+          <kbd class="hidden sm:inline px-1.5 py-0.5 text-[10px] font-mono-tech bg-slate-900 rounded border border-slate-700 text-slate-400">F</kbd>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要三欄響應式佈局 (左 4、中 4、右 4 桌面 12 欄平衡配置) -->
+  <main class="flex-1 max-w-[1780px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- ========================================================== -->
+    <!-- 左側 (4 欄)：高精度光罩 CAD 編輯器 -->
+    <!-- ========================================================== -->
+    <section class="lg:col-span-4 panel-card rounded-2xl p-3.5 flex flex-col gap-3">
+      <!-- 標題與自訂徽章 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-4 rounded-sm bg-sky-400"></span>
+          <h2 class="text-sm font-bold text-slate-100">1. 光罩 CAD 編輯器</h2>
+          <span id="custom-pattern-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/60">
+            ✏️ 自訂圖案
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-[10px]">
+          <span class="flex items-center gap-1 text-slate-300"><span class="w-2.5 h-2.5 rounded-sm bg-[#0f172a] border border-slate-500 inline-block"></span>鉻膜(遮光)</span>
+          <span class="flex items-center gap-1 text-slate-300"><span class="w-2.5 h-2.5 rounded-sm bg-slate-300 border border-slate-400 inline-block"></span>石英(透光)</span>
+        </div>
+      </div>
+
+      <!-- 內建光罩範本 (僅 3 顆) -->
+      <div class="grid grid-cols-3 gap-1.5">
+        <button data-preset="dual" class="preset-btn lab-btn btn-active px-2 py-2 rounded-xl text-xs text-center">⚡ 標準雙電極</button>
+        <button data-preset="lines" class="preset-btn lab-btn px-2 py-2 rounded-xl text-xs text-center">▤ 平行線寬測試</button>
+        <button data-preset="blank" class="preset-btn lab-btn px-2 py-2 rounded-xl text-xs text-center">⬜ 空白光罩</button>
+      </div>
+
+      <!-- 物理尺寸固定提示條 -->
+      <div id="lock-status-banner" class="text-[10.5px] font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 leading-snug">
+        🔒 物理尺寸已固定（調整視場不改變原圖 µm 大小，視野外圖形完整保留）
+      </div>
+
+      <!-- 主光罩畫布容器 -->
+      <div id="mask-stage-host" class="relative w-full aspect-square max-w-[460px] mx-auto rounded-xl overflow-hidden canvas-frame bg-slate-950 select-none">
+        <canvas id="maskViewCanvas" width="512" height="512" class="w-full h-full block cursor-crosshair touch-none-canvas"></canvas>
+      </div>
+
+      <!-- 視場 FOV + 🔒 固定原圖尺寸 + 縮放列 -->
+      <div class="space-y-2 bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <button class="lock-size-btn lab-btn btn-active-emerald px-2 py-1 rounded-lg text-[11px] font-bold">
+            <span class="lock-btn-label">🔒 固定原圖尺寸</span>
+          </button>
+          <div class="flex items-center gap-1">
+            <button data-fov="50" class="fov-btn lab-btn px-1.5 py-1 rounded-lg text-[10.5px] font-mono-tech">50µm</button>
+            <button data-fov="100" class="fov-btn lab-btn btn-active px-1.5 py-1 rounded-lg text-[10.5px] font-mono-tech">100µm</button>
+            <button data-fov="200" class="fov-btn lab-btn px-1.5 py-1 rounded-lg text-[10.5px] font-mono-tech">200µm</button>
+            <button data-fov="500" class="fov-btn lab-btn px-1.5 py-1 rounded-lg text-[10.5px] font-mono-tech">500µm</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-bold text-slate-400 whitespace-nowrap">視場 FOV</span>
+          <input type="range" min="20" max="500" step="5" value="100" class="fov-slider-sync flex-1" />
+          <span class="fov-readout text-[11px] font-mono-tech font-bold text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded border border-sky-500/35 min-w-[58px] text-center">100 µm</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-slate-800/80">
+          <button class="grid-toggle-btn lab-btn btn-active px-2 py-1 rounded-lg text-[11px] font-bold"># 微米網格</button>
+          <div class="flex items-center gap-1">
+            <button id="btn-zoom-out" class="lab-btn px-2 py-0.5 rounded text-xs font-bold" title="縮小">−</button>
+            <span class="zoom-readout text-[11px] font-mono-tech font-bold text-sky-300 w-9 text-center">1.0x</span>
+            <button id="btn-zoom-in" class="lab-btn px-2 py-0.5 rounded text-xs font-bold" title="放大">+</button>
+            <button id="btn-zoom-reset" class="lab-btn px-1.5 py-0.5 rounded text-[10.5px] font-bold" title="重置視角並回到原點">100%</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 繪圖工具列 -->
+      <div class="space-y-2 bg-slate-900/80 rounded-xl p-2.5 border border-slate-800">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-slate-200">繪圖工具</span>
+          <div class="flex items-center gap-1">
+            <button data-pol="1" class="pol-btn lab-btn btn-active px-2 py-1 rounded-lg text-[10.5px]">⬛ 遮光 Cr</button>
+            <button data-pol="0" class="pol-btn lab-btn px-2 py-1 rounded-lg text-[10.5px]">⬜ 挖空透光</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-tool="brush" class="tool-btn lab-btn btn-active px-2 py-1.5 rounded-lg text-[11.5px] text-center">🖌️ 畫筆</button>
+          <button data-tool="eraser" class="tool-btn lab-btn px-2 py-1.5 rounded-lg text-[11.5px] text-center">🧹 橡皮擦</button>
+          <button data-tool="rect" class="tool-btn lab-btn px-2 py-1.5 rounded-lg text-[11.5px] text-center">▭ 矩形</button>
+          <button data-tool="polygon" class="tool-btn lab-btn px-2 py-1.5 rounded-lg text-[11.5px] text-center">⬟ 不規則多邊形</button>
+          <button data-tool="lasso" class="tool-btn lab-btn px-2 py-1.5 rounded-lg text-[11.5px] text-center">〰️ 自由不規則</button>
+          <button data-tool="pan" class="tool-btn lab-btn px-2 py-1.5 rounded-lg text-[11.5px] text-center">✋ 平移視野</button>
+        </div>
+
+        <div class="flex items-center gap-2 pt-0.5">
+          <span class="text-[11px] text-slate-400 whitespace-nowrap font-semibold">筆刷寬度</span>
+          <input type="range" min="0.5" max="30" step="0.5" value="3.0" class="brush-slider-sync flex-1" />
+          <span class="brush-readout text-[11px] font-mono-tech font-bold text-sky-300 min-w-[56px] text-right">3.0 µm</span>
+        </div>
+
+        <div id="tool-hint-box" class="text-[10.5px] text-sky-200/90 bg-sky-950/40 border border-sky-500/25 rounded-lg px-2.5 py-1.5 leading-snug">
+          💡 <strong>畫筆</strong>：左鍵拖曳繪製物理微米線段；滾輪縮放，<kbd class="px-1 rounded bg-slate-800 font-mono-tech text-[10px]">Space</kbd>+拖曳平移。
+        </div>
+
+        <!-- 編輯控制列 -->
+        <div class="grid grid-cols-4 gap-1.5 pt-1 border-t border-slate-800">
+          <button class="undo-btn lab-btn px-2 py-1.5 rounded-lg text-[11px] font-bold" disabled>↩️ 復原</button>
+          <button class="redo-btn lab-btn px-2 py-1.5 rounded-lg text-[11px] font-bold" disabled>↪️ 重做</button>
+          <button class="invert-btn lab-btn px-2 py-1.5 rounded-lg text-[11px] font-bold text-amber-300">◐ 反相</button>
+          <button id="btn-enter-fs-panel" class="lab-btn px-2 py-1.5 rounded-lg text-[11px] font-bold text-sky-300">⛶ 全螢幕</button>
+        </div>
+      </div>
+
+      <!-- 進階 CAD 折疊面板：顯微鏡底圖描繪 + 對稱鏡像 + 匯出/儲存 -->
+      <details class="bg-slate-900/80 rounded-xl border border-slate-800 overflow-hidden">
+        <summary class="px-3 py-2 text-xs font-bold text-slate-200 flex items-center justify-between hover:bg-slate-800/50">
+          <span>📷 顯微鏡底圖描繪 / 對稱鏡像 / 檔案匯出</span>
+          <span class="chevron text-slate-400 text-[10px]">▼</span>
+        </summary>
+        <div class="p-3 pt-1.5 space-y-2.5 border-t border-slate-800/80">
+          <!-- 顯微鏡照片上傳與控制 -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label class="lab-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-sky-300 cursor-pointer inline-flex items-center gap-1">
+                <span>📁 匯入顯微鏡底圖</span>
+                <input id="underlay-file" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="btn-underlay-toggle" class="lab-btn px-2 py-1.5 rounded-lg text-[11px] font-bold" disabled>👁️ 顯示底圖</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="space-y-0.5">
+                <div class="flex justify-between text-[10px] text-slate-400">
+                  <span>底圖透明度</span>
+                  <span id="val-underlay-alpha" class="font-mono-tech text-sky-300">45%</span>
+                </div>
+                <input id="slider-underlay-alpha" type="range" min="10" max="90" value="45" class="w-full" />
+              </div>
+              <div class="space-y-0.5">
+                <div class="flex justify-between text-[10px] text-slate-400">
+                  <span>底圖縮放比例</span>
+                  <span id="val-underlay-scale" class="font-mono-tech text-sky-300">100%</span>
+                </div>
+                <input id="slider-underlay-scale" type="range" min="30" max="250" value="100" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 鏡像複製 -->
+          <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-800">
+            <button id="btn-mirror-h" class="lab-btn px-2 py-1.5 rounded-lg text-[11px] font-bold">⇄ 水平鏡像複製</button>
+            <button id="btn-mirror-v" class="lab-btn px-2 py-1.5 rounded-lg text-[11px] font-bold">⇅ 垂直鏡像複製</button>
+          </div>
+
+          <!-- 匯出與 JSON 存取 -->
+          <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-800">
+            <button id="btn-export-png" class="lab-btn px-1.5 py-1.5 rounded-lg text-[10.5px] font-bold text-emerald-300">⬇ PNG</button>
+            <button id="btn-export-svg" class="lab-btn px-1.5 py-1.5 rounded-lg text-[10.5px] font-bold text-sky-300">⬇ SVG</button>
+            <button id="btn-save-json" class="lab-btn px-1.5 py-1.5 rounded-lg text-[10.5px] font-bold text-amber-300">💾 存JSON</button>
+            <label class="lab-btn px-1.5 py-1.5 rounded-lg text-[10.5px] font-bold text-violet-300 text-center cursor-pointer">
+              📂 載JSON
+              <input id="json-file-input" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- 中間 (4 欄)：微影物理與後段製程控制面板 -->
+    <!-- ========================================================== -->
+    <section class="lg:col-span-4 panel-card rounded-2xl p-3.5 flex flex-col gap-3">
+      <div class="border-b border-slate-800 pb-2 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+          <span class="w-2 h-4 rounded-sm bg-amber-400"></span>
+          2. 微影物理與製程參數
+        </h2>
+        <span id="res-limit-badge" class="text-[10px] font-mono-tech text-sky-300 bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded">
+          R ≈ 0.37 µm
+        </span>
+      </div>
+
+      <!-- 正/負光阻選擇 + 負光阻膨脹效應 -->
+      <div class="space-y-1.5">
+        <div class="grid grid-cols-2 gap-2">
+          <button data-pr="positive" class="pr-btn lab-btn btn-active-amber p-2.5 rounded-xl text-left">
+            <div class="text-xs font-extrabold">☀️ 正光阻 (+PR)</div>
+            <div class="text-[10px] text-slate-300/90 mt-0.5 leading-snug">照光溶解，保留遮光區；高解析無膨脹。</div>
+          </button>
+          <button data-pr="negative" class="pr-btn lab-btn p-2.5 rounded-xl text-left">
+            <div class="text-xs font-extrabold">🌙 負光阻 (-PR)</div>
+            <div class="text-[10px] text-slate-300/90 mt-0.5 leading-snug">照光交聯保留；吸收溶劑易膨脹變形。</div>
+          </button>
+        </div>
+
+        <!-- 負光阻膨脹控制條 (選負光阻時高亮顯示) -->
+        <div id="swelling-panel" class="hidden px-3 py-2 rounded-xl bg-violet-950/40 border border-violet-500/40 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-bold text-violet-200">🫧 負光阻溶劑膨脹效應 (Swelling)</div>
+            <div class="text-[10px] text-violet-300/80">特徵間隙 &lt; 3 µm 時易膨脹變形並橋接黏連</div>
+          </div>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer shrink-0">
+            <input id="toggle-swelling" type="checkbox" checked class="accent-violet-400 w-3.5 h-3.5 rounded" />
+            <span class="text-[11px] font-bold text-violet-200">啟用</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 光源波長 (λ) 與 PEB 駐波控制 -->
+      <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-slate-300">曝光光源波長 (λ)</span>
+          <span id="wavelength-info" class="text-[10px] font-mono-tech text-slate-400">I-line · 365 nm</span>
+        </div>
+        <div class="grid grid-cols-5 gap-1">
+          <button data-wl="405" class="wl-btn lab-btn px-1 py-1.5 rounded-lg text-[10px] font-mono-tech text-center leading-tight">雷射直寫<br>405nm</button>
+          <button data-wl="436" class="wl-btn lab-btn px-1 py-1.5 rounded-lg text-[10px] font-mono-tech text-center leading-tight">G-line<br>436nm</button>
+          <button data-wl="365" class="wl-btn lab-btn btn-active px-1 py-1.5 rounded-lg text-[10px] font-mono-tech text-center leading-tight">I-line<br>365nm</button>
+          <button data-wl="248" class="wl-btn lab-btn px-1 py-1.5 rounded-lg text-[10px] font-mono-tech text-center leading-tight">KrF<br>248nm</button>
+          <button data-wl="193" class="wl-btn lab-btn px-1 py-1.5 rounded-lg text-[10px] font-mono-tech text-center leading-tight">ArF<br>193nm</button>
+        </div>
+
+        <!-- PEB 曝光後烤開關 (控制剖面駐波效應) -->
+        <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+          <div>
+            <div class="text-[11px] font-bold text-slate-200">🔥 曝光後烤 (PEB) 抑制駐波</div>
+            <div id="peb-desc" class="text-[10px] text-slate-400">關閉時側壁將出現 λ/2n 駐波波浪條紋</div>
+          </div>
+          <button id="btn-peb-toggle" class="lab-btn btn-active-emerald px-2.5 py-1 rounded-lg text-[11px] font-bold">PEB: 開啟</button>
+        </div>
+      </div>
+
+      <!-- 曝光劑量、顯影時間與顯影液溫度滑桿 -->
+      <div class="space-y-3 bg-slate-900/80 rounded-xl p-3 border border-slate-800">
+        <!-- Dose -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label for="slider-dose" class="text-xs font-bold text-slate-200">曝光劑量 (Dose)</label>
+            <span id="val-dose" class="text-xs font-mono-tech font-bold text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded border border-sky-500/35">110 mJ/cm²</span>
+          </div>
+          <input id="slider-dose" type="range" min="20" max="220" value="110" step="1" class="w-full" />
+          <div class="flex justify-between text-[10px] font-mono-tech text-slate-500">
+            <span>20 (不足)</span><span class="text-emerald-400 font-bold">90–130 (最佳)</span><span>220 (過曝)</span>
+          </div>
+        </div>
+
+        <!-- Dev Time -->
+        <div class="space-y-1 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between">
+            <label for="slider-time" class="text-xs font-bold text-slate-200">顯影時間 (Dev. Time)</label>
+            <span id="val-time" class="text-xs font-mono-tech font-bold text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded border border-amber-500/35">60 s</span>
+          </div>
+          <input id="slider-time" type="range" min="10" max="120" value="60" step="1" class="w-full" />
+          <div class="flex justify-between text-[10px] font-mono-tech text-slate-500">
+            <span>10s (不足)</span><span class="text-emerald-400 font-bold">45–75s (最佳)</span><span>120s (過顯)</span>
+          </div>
+        </div>
+
+        <!-- Dev Temp -->
+        <div class="space-y-1 pt-2 border-t border-slate-800">
+          <div class="flex items-center justify-between">
+            <label for="slider-temp" class="text-xs font-bold text-slate-200">🌡️ 顯影液溫度 (Temp)</label>
+            <span id="val-temp" class="text-xs font-mono-tech font-bold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded border border-emerald-500/35">23 °C</span>
+          </div>
+          <input id="slider-temp" type="range" min="15" max="35" value="23" step="1" class="w-full" />
+          <div class="flex justify-between text-[10px] font-mono-tech text-slate-500">
+            <span>15°C (慢/CD Gain)</span><span class="text-emerald-400 font-bold">21–25°C (標準)</span><span>35°C (快/CD Loss)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 快速缺陷範例 -->
+      <div class="space-y-1.5">
+        <button data-case="optimal" class="case-btn lab-btn btn-active-emerald w-full px-3 py-1.5 rounded-xl text-xs flex items-center justify-between">
+          <span>✅ 最佳製程參數</span>
+          <span class="text-[10px] font-mono-tech opacity-85">110 mJ · 60s · 23°C</span>
+        </button>
+        <div class="grid grid-cols-4 gap-1">
+          <button data-case="over_exp" class="case-btn lab-btn px-1.5 py-1.5 rounded-lg text-[10.5px] text-center font-bold">🔥 過曝</button>
+          <button data-case="under_exp" class="case-btn lab-btn px-1.5 py-1.5 rounded-lg text-[10.5px] text-center font-bold">🌑 欠曝</button>
+          <button data-case="over_dev" class="case-btn lab-btn px-1.5 py-1.5 rounded-lg text-[10.5px] text-center font-bold">🧪 過顯</button>
+          <button data-case="under_dev" class="case-btn lab-btn px-1.5 py-1.5 rounded-lg text-[10.5px] text-center font-bold">⏳ 欠顯</button>
+        </div>
+      </div>
+
+      <!-- 雙層對準練習 (Overlay Alignment) 折疊面板 -->
+      <details class="bg-slate-900/80 rounded-xl border border-slate-800 overflow-hidden">
+        <summary class="px-3 py-2 text-xs font-bold text-slate-200 flex items-center justify-between hover:bg-slate-800/50">
+          <div class="flex items-center gap-2">
+            <span>🎯 雙層對準練習 (Overlay Alignment)</span>
+            <span id="overlay-status-mini" class="hidden px-1.5 py-0.5 rounded text-[9.5px] font-mono-tech bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">PASS</span>
+          </div>
+          <span class="chevron text-slate-400 text-[10px]">▼</span>
+        </summary>
+        <div class="p-3 pt-2 space-y-2 border-t border-slate-800/80">
+          <div class="flex items-center justify-between">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-sky-300">
+              <input id="toggle-overlay" type="checkbox" class="accent-sky-400 w-3.5 h-3.5 rounded" />
+              <span>顯示底層樣品圖層 (2D薄片 + 對準記號)</span>
+            </label>
+            <button id="btn-overlay-reset" class="lab-btn px-2 py-0.5 rounded text-[10px]">歸零</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="space-y-0.5">
+              <div class="flex justify-between text-[10px] text-slate-400"><span>ΔX</span><span id="val-ov-x" class="font-mono-tech text-sky-300">0.0µm</span></div>
+              <input id="slider-ov-x" type="range" min="-15" max="15" step="0.5" value="0" class="w-full" />
+            </div>
+            <div class="space-y-0.5">
+              <div class="flex justify-between text-[10px] text-slate-400"><span>ΔY</span><span id="val-ov-y" class="font-mono-tech text-sky-300">0.0µm</span></div>
+              <input id="slider-ov-y" type="range" min="-15" max="15" step="0.5" value="0" class="w-full" />
+            </div>
+            <div class="space-y-0.5">
+              <div class="flex justify-between text-[10px] text-slate-400"><span>旋轉 θ</span><span id="val-ov-rot" class="font-mono-tech text-sky-300">0.0°</span></div>
+              <input id="slider-ov-rot" type="range" min="-15" max="15" step="0.5" value="0" class="w-full" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] bg-slate-950/80 px-2.5 py-1.5 rounded-lg border border-slate-800">
+            <span class="text-slate-400">對準誤差 (Overlay Error):</span>
+            <span id="overlay-error-readout" class="font-mono-tech font-bold text-emerald-300">0.00 µm · 0.0° (對準良好)</span>
+          </div>
+        </div>
+      </details>
+
+      <!-- 4 階段製程動畫 -->
+      <div class="space-y-1.5 pt-1 border-t border-slate-800">
+        <button id="btn-play-anim" class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-xs shadow-lg shadow-sky-900/40 transition flex items-center justify-center gap-2">
+          <span id="anim-btn-text">🎬 播放 4 階段製程動畫</span>
+        </button>
+        <div class="grid grid-cols-4 gap-1 text-[10px] font-semibold text-center">
+          <div id="step-0" class="py-1 rounded bg-slate-900 text-slate-400 border border-slate-800 transition">1.塗佈</div>
+          <div id="step-1" class="py-1 rounded bg-slate-900 text-slate-400 border border-slate-800 transition">2.UV曝光</div>
+          <div id="step-2" class="py-1 rounded bg-slate-900 text-slate-400 border border-slate-800 transition">3.顯影</div>
+          <div id="step-3" class="py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold transition">4.完成</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================== -->
+    <!-- 右側 (4 欄)：2.5D 晶圓、後段製程分頁、CD 量測與剖面診斷 -->
+    <!-- ========================================================== -->
+    <section class="lg:col-span-4 panel-card rounded-2xl p-3.5 flex flex-col gap-3">
+      <!-- 標題與視覺主題 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+        <h2 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+          <span class="w-2 h-4 rounded-sm bg-emerald-400"></span>
+          3. 晶圓結果、量測與診斷
+        </h2>
+        <div id="theme-toggle-group" class="flex items-center gap-1">
+          <button data-theme="microscope" class="theme-btn lab-btn btn-active px-2 py-1 rounded-lg text-[10.5px]">🔬 顯微鏡</button>
+          <button data-theme="standard" class="theme-btn lab-btn px-2 py-1 rounded-lg text-[10.5px]">🟣 標準PR</button>
+        </div>
+      </div>
+
+      <!-- 下一步製程分頁 (ADI / 濕蝕刻 / 乾蝕刻 RIE / 金屬 Lift-off) -->
+      <div class="grid grid-cols-4 gap-1">
+        <button data-stage="adi" class="stage-btn lab-btn btn-active-violet px-1.5 py-1.5 rounded-lg text-[10.5px] text-center">🟣 顯影後<br><span class="text-[9px] opacity-80">ADI</span></button>
+        <button data-stage="wet" class="stage-btn lab-btn px-1.5 py-1.5 rounded-lg text-[10.5px] text-center">🧪 濕蝕刻<br><span class="text-[9px] opacity-80">Wet Etch</span></button>
+        <button data-stage="rie" class="stage-btn lab-btn px-1.5 py-1.5 rounded-lg text-[10.5px] text-center">⚡ 乾蝕刻<br><span class="text-[9px] opacity-80">RIE</span></button>
+        <button data-stage="liftoff" class="stage-btn lab-btn px-1.5 py-1.5 rounded-lg text-[10.5px] text-center">✨ 金屬<br><span class="text-[9px] opacity-80">Lift-off</span></button>
+      </div>
+
+      <!-- 2.5D 晶圓俯視圖 + CD 量測尺切換 -->
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-cd-ruler" class="lab-btn px-2 py-1 rounded-lg text-[10.5px] font-bold">📏 CD 線寬量測尺</button>
+            <button id="btn-cd-clear" class="hidden lab-btn px-1.5 py-1 rounded-lg text-[10px]">清除</button>
+          </div>
+          <label class="inline-flex items-center gap-1 cursor-pointer text-slate-400 hover:text-slate-200 text-[10.5px]">
+            <input id="toggle-mask-outline" type="checkbox" checked class="accent-sky-400 w-3 h-3 rounded" />
+            <span>光罩輪廓線</span>
+          </label>
+        </div>
+
+        <div class="relative w-full aspect-square max-w-[380px] mx-auto rounded-xl overflow-hidden canvas-frame bg-slate-950 select-none">
+          <canvas id="waferCanvas" width="380" height="380" class="w-full h-full block touch-none-canvas cursor-ns-resize"></canvas>
+          <div id="wafer-mode-hint" class="absolute top-2 right-2 px-2 py-0.5 rounded bg-slate-950/85 border border-rose-500/45 text-[10px] font-semibold text-rose-300 pointer-events-none">
+            ↕ 拖曳紅線看剖面
+          </div>
+        </div>
+
+        <!-- CD Metrology 即時量測結果條 -->
+        <div id="cd-result-card" class="hidden bg-slate-900/90 border border-sky-500/40 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div class="flex items-center gap-3 font-mono-tech">
+            <span>設計: <strong id="cd-design-val" class="text-slate-200">--</strong></span>
+            <span>實際: <strong id="cd-actual-val" class="text-sky-300">--</strong></span>
+            <span>變異: <strong id="cd-var-val" class="text-amber-300">--</strong></span>
+          </div>
+          <span id="cd-pass-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">PASS</span>
+        </div>
+      </div>
+
+      <!-- 即時剖面圖 (含駐波條紋 / 濕蝕刻底切 / RIE / Lift-off) -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-bold text-slate-300">即時剖面圖 (Cross-Section)</span>
+          <span id="slice-label" class="font-mono-tech text-rose-400">Y = 0.0 µm</span>
+        </div>
+        <div class="w-full rounded-xl overflow-hidden canvas-frame bg-slate-950 border border-slate-800">
+          <canvas id="profileCanvas" width="440" height="140" class="w-full h-auto block"></canvas>
+        </div>
+      </div>
+
+      <!-- 2D 製程窗口 + 診斷卡片 -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-stretch">
+        <div class="sm:col-span-6 flex flex-col gap-1">
+          <div class="flex items-center justify-between text-[10.5px]">
+            <span class="font-bold text-slate-300">2D 製程窗口 <span class="font-normal text-slate-500">(Y = 有效顯影時間)</span></span>
+            <span class="text-[9.5px] text-slate-400">點擊/拖曳紅點</span>
+          </div>
+          <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 flex-1">
+            <canvas id="windowCanvas" width="240" height="145" class="w-full h-auto block cursor-pointer touch-none-canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="sm:col-span-6 bg-slate-900/85 rounded-xl p-2.5 border border-slate-800 flex flex-col justify-between gap-1.5">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10.5px] font-bold text-slate-400">製程診斷</span>
+              <span id="diag-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ 最佳窗口</span>
+            </div>
+            <div class="flex items-center justify-between text-[10.5px] border-t border-slate-800 pt-1">
+              <span class="text-slate-400">剩餘膜厚 / 側壁</span>
+              <span id="diag-metrics" class="font-mono-tech font-bold text-sky-300">92% · 86°</span>
+            </div>
+          </div>
+          <p id="diag-text" class="text-[10.5px] text-slate-300 leading-relaxed border-t border-slate-800 pt-1">
+            目前處於最佳製程窗口內，電極引線與微米級間隙清晰銳利。
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================== -->
+  <!-- 全螢幕細部設計模式覆蓋層 -->
+  <!-- ========================================================== -->
+  <div id="fullscreen-overlay" class="fixed inset-0 z-50 hidden flex-col bg-[#070b14]">
+    <div class="border-b border-slate-800 bg-[#0b1120]/95 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs font-extrabold text-sky-400 mr-1 hidden xl:inline">⛶ 全螢幕細部設計</span>
+        <button data-tool="brush" class="tool-btn lab-btn btn-active px-2 py-1.5 rounded-lg text-xs">🖌️ 畫筆</button>
+        <button data-tool="eraser" class="tool-btn lab-btn px-2 py-1.5 rounded-lg text-xs">🧹 橡皮擦</button>
+        <button data-tool="rect" class="tool-btn lab-btn px-2 py-1.5 rounded-lg text-xs">▭ 矩形</button>
+        <button data-tool="polygon" class="tool-btn lab-btn px-2 py-1.5 rounded-lg text-xs">⬟ 多邊形</button>
+        <button data-tool="lasso" class="tool-btn lab-btn px-2 py-1.5 rounded-lg text-xs">〰️ 自由形</button>
+        <button data-tool="pan" class="tool-btn lab-btn px-2 py-1.5 rounded-lg text-xs">✋ 平移</button>
+
+        <div class="h-5 w-px bg-slate-700 mx-0.5"></div>
+        <button data-pol="1" class="pol-btn lab-btn btn-active px-2 py-1.5 rounded-lg text-xs">⬛ Cr</button>
+        <button data-pol="0" class="pol-btn lab-btn px-2 py-1.5 rounded-lg text-xs">⬜ 挖空</button>
+
+        <div class="h-5 w-px bg-slate-700 mx-0.5"></div>
+        <div class="flex items-center gap-1.5">
+          <input type="range" min="0.5" max="30" step="0.5" value="3.0" class="brush-slider-sync w-16" />
+          <span class="brush-readout text-[11px] font-mono-tech text-sky-300 w-[46px]">3.0 µm</span>
+        </div>
+
+        <div class="h-5 w-px bg-slate-700 mx-0.5"></div>
+        <button class="lock-size-btn lab-btn btn-active-emerald px-2 py-1.5 rounded-lg text-xs font-bold">
+          <span class="lock-btn-label">🔒 固定原圖尺寸</span>
+        </button>
+        <button data-fov="50" class="fov-btn lab-btn px-1.5 py-1 rounded text-[11px] font-mono-tech">50µm</button>
+        <button data-fov="100" class="fov-btn lab-btn btn-active px-1.5 py-1 rounded text-[11px] font-mono-tech">100µm</button>
+        <button data-fov="200" class="fov-btn lab-btn px-1.5 py-1 rounded text-[11px] font-mono-tech">200µm</button>
+        <button data-fov="500" class="fov-btn lab-btn px-1.5 py-1 rounded text-[11px] font-mono-tech">500µm</button>
+        <input type="range" min="20" max="500" step="5" value="100" class="fov-slider-sync w-20" />
+        <span class="fov-readout text-[11px] font-mono-tech font-bold text-sky-300 w-[46px]">100 µm</span>
+        <button class="grid-toggle-btn lab-btn btn-active px-2 py-1 rounded text-[11px] font-bold"># 網格</button>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="fs-zoom-out" class="lab-btn px-2 py-1 rounded text-xs font-bold">−</button>
+        <span class="zoom-readout text-[11px] font-mono-tech font-bold text-sky-300 w-9 text-center">1.0x</span>
+        <button id="fs-zoom-in" class="lab-btn px-2 py-1 rounded text-xs font-bold">+</button>
+        <button id="fs-zoom-reset" class="lab-btn px-2 py-1 rounded text-[11px] font-bold">100%</button>
+        <div class="h-5 w-px bg-slate-700 mx-0.5"></div>
+        <button class="undo-btn lab-btn px-2 py-1 rounded text-xs font-bold" disabled>↩️</button>
+        <button class="redo-btn lab-btn px-2 py-1 rounded text-xs font-bold" disabled>↪️</button>
+        <button class="invert-btn lab-btn px-2 py-1 rounded text-xs font-bold text-amber-300">◐</button>
+        <button id="btn-exit-fs" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition ml-1">
+          ✕ 退出全螢幕
+        </button>
+      </div>
+    </div>
+
+    <div id="fs-stage-slot" class="flex-1 relative flex items-center justify-center p-4 overflow-hidden"></div>
+
+    <!-- 右下角可折疊「即時顯影預覽」小窗 -->
+    <div id="fs-pip-box" class="fixed bottom-4 right-4 z-50 panel-card rounded-2xl border border-slate-700 overflow-hidden shadow-2xl transition-all w-[240px]">
+      <div id="fs-pip-header" class="px-3 py-2 bg-slate-900/95 border-b border-slate-800 flex items-center justify-between cursor-pointer select-none">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs font-bold text-slate-200">🔬 即時製程預覽</span>
+          <span id="fs-pip-badge" class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">最佳</span>
+        </div>
+        <button id="btn-toggle-pip" class="text-slate-400 hover:text-white text-xs font-bold px-1">▼</button>
+      </div>
+      <div id="fs-pip-body" class="p-2 bg-slate-950">
+        <canvas id="pipWaferCanvas" width="220" height="220" class="w-full aspect-square rounded-lg block"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ==========================================
+      // 1. 核心引擎緩衝區與狀態
+      // ==========================================
+      const MASK_SIZE = 512;
+      const SIM_SIZE = 256;
+
+      const maskOffscreen = document.createElement('canvas');
+      maskOffscreen.width = MASK_SIZE;
+      maskOffscreen.height = MASK_SIZE;
+      const maskOffCtx = maskOffscreen.getContext('2d', { willReadFrequently: true });
+
+      const overlayCanvas = document.createElement('canvas'); // 對準偏移時的光罩取樣區
+      overlayCanvas.width = MASK_SIZE;
+      overlayCanvas.height = MASK_SIZE;
+      const overlayCtx = overlayCanvas.getContext('2d', { willReadFrequently: true });
+
+      const simMask = new Float32Array(SIM_SIZE * SIM_SIZE);
+      const aerialCore = new Float32Array(SIM_SIZE * SIM_SIZE);
+      const aerialWide = new Float32Array(SIM_SIZE * SIM_SIZE);
+      const heightMap = new Float32Array(SIM_SIZE * SIM_SIZE);
+      const downstreamMap = new Float32Array(SIM_SIZE * SIM_SIZE); // 濕蝕刻/RIE/Lift-off 結果圖
+      const tempBuf = new Float32Array(SIM_SIZE * SIM_SIZE);
+      const baseHeight = new Float32Array(SIM_SIZE * SIM_SIZE); // 不含膨脹的膜厚，用來區分「底膠」與「膨脹擠入」
+      const etchBuf = new Float32Array(SIM_SIZE * SIM_SIZE); // 濕蝕刻：到最近開口的距離平方 (px²)
+      const swellBuf = new Float32Array(SIM_SIZE * SIM_SIZE); // 負光阻膨脹用的模糊空間像
+
+      const waferOffscreen = document.createElement('canvas');
+      waferOffscreen.width = SIM_SIZE;
+      waferOffscreen.height = SIM_SIZE;
+      const waferOffCtx = waferOffscreen.getContext('2d');
+      const waferImgData = waferOffCtx.createImageData(SIM_SIZE, SIM_SIZE);
+
+      const WL_INFO = {
+        // 雷射直寫受光斑大小限制 (非 λ/NA)，故另給模糊半徑 blurUm，依 R 與 G-line 的比例換算
+        405: { name: '雷射直寫 (h-line)', nm: 405, resUm: 0.60, blurUm: 0.94 },
+        436: { name: 'G-line 汞燈', nm: 436, resUm: 0.55 },
+        365: { name: 'I-line 汞燈', nm: 365, resUm: 0.37 },
+        248: { name: 'KrF DUV', nm: 248, resUm: 0.22 },
+        193: { name: 'ArF DUV', nm: 193, resUm: 0.14 }
+      };
+
+      const state = {
+        commands: [],
+        redoStack: [],
+        docStack: [],      // 被範本 / JSON 取代的舊光罩
+        baseLen: 0,        // 範本本身的指令數；復原不會拆解範本
+        basePreset: null,
+
+        preset: 'dual',
+        tool: 'brush',
+        polarity: 1,
+        brushWidthUm: 3.0,
+        fovUm: 100,
+        lockPhysicalSize: true,
+        showGrid: true,
+        zoom: 1.0,
+        panX: 0,
+        panY: 0,
+        isFullscreen: false,
+        pipCollapsed: false,
+
+        // 顯微鏡底圖描繪
+        underlayImg: null,
+        underlayShow: true,
+        underlayAlpha: 0.45,
+        underlayScale: 1.0,
+        underlayBaseUm: 100, // 底圖長邊在 100% 縮放時對應的物理寬度 (µm)
+        underlayCx: 0, underlayCy: 0, // 底圖中心 (世界座標 µm)
+
+        // 視窗在無限大世界座標中的中心 (µm)；平移會移動它，因此可到達視野外任何區域
+        originX: 0,
+        originY: 0,
+
+        // 微影物理參數
+        prType: 'positive',
+        swellingOn: true,
+        wavelengthNm: 365,
+        pebOn: true,
+        dose: 110,
+        devTime: 60,
+        devTemp: 23,
+        activeCase: 'optimal',
+
+        // 後段製程與對準
+        processStage: 'adi', // 'adi' | 'wet' | 'rie' | 'liftoff'
+        theme: 'microscope',
+        showMaskOutline: true,
+        sliceY: 128,
+        liftoffIssue: false,
+        pattern: { blocked: false, resistLost: false, lostOpen: 0, lostResist: 0 },
+
+        // 雙層對準
+        overlayOn: false,
+        overlayX: 0,
+        overlayY: 0,
+        overlayRot: 0,
+
+        // CD 線寬量測尺
+        cdRulerMode: false,
+        cdLine: null, // { x1, y1, x2, y2 }，世界座標 µm，平移或改 FOV 後仍量同一位置
+        draggingCd: false,
+
+        // 互動暫存
+        isDrawing: false,
+        isPanning: false,
+        spacePressed: false,
+        panStartScreen: null,
+        panStartOffset: null,
+        hoverWorldPt: null,
+        rectStartWorld: null,
+        polyWorldPts: [],
+        lassoWorldPts: [],
+        activeStrokeCmd: null,
+
+        // 動畫
+        isAnimating: false,
+        animStage: 'done',
+        animProgress: 1,
+        animDevTime: 60,
+        animFrameId: null
+      };
+
+      // ==========================================
+      // 2. DOM 參照與吐司通知
+      // ==========================================
+      const maskStageHost = document.getElementById('mask-stage-host');
+      const maskStageParent = maskStageHost.parentElement;
+      const maskStageNextSibling = maskStageHost.nextElementSibling;
+      const maskViewCanvas = document.getElementById('maskViewCanvas');
+      const maskViewCtx = maskViewCanvas.getContext('2d');
+
+      const waferCanvas = document.getElementById('waferCanvas');
+      const waferCtx = waferCanvas.getContext('2d');
+      const pipWaferCanvas = document.getElementById('pipWaferCanvas');
+      const pipWaferCtx = pipWaferCanvas.getContext('2d');
+      const profileCanvas = document.getElementById('profileCanvas');
+      const profileCtx = profileCanvas.getContext('2d');
+      const windowCanvas = document.getElementById('windowCanvas');
+      const windowCtx = windowCanvas.getContext('2d');
+
+      const toastEl = document.getElementById('toast-msg');
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+        }, 2000);
+      }
+
+      const customBadge = document.getElementById('custom-pattern-badge');
+      const lockStatusBanner = document.getElementById('lock-status-banner');
+      const toolHintBox = document.getElementById('tool-hint-box');
+      const swellingPanel = document.getElementById('swelling-panel');
+      const resLimitBadge = document.getElementById('res-limit-badge');
+      const wavelengthInfo = document.getElementById('wavelength-info');
+      const btnPebToggle = document.getElementById('btn-peb-toggle');
+      const pebDesc = document.getElementById('peb-desc');
+
+      const sliderDose = document.getElementById('slider-dose');
+      const sliderTime = document.getElementById('slider-time');
+      const sliderTemp = document.getElementById('slider-temp');
+      const valDose = document.getElementById('val-dose');
+      const valTime = document.getElementById('val-time');
+      const valTemp = document.getElementById('val-temp');
+
+      const sliceLabel = document.getElementById('slice-label');
+      const diagBadge = document.getElementById('diag-badge');
+      const diagMetrics = document.getElementById('diag-metrics');
+      const diagText = document.getElementById('diag-text');
+      const fsOverlay = document.getElementById('fullscreen-overlay');
+      const fsStageSlot = document.getElementById('fs-stage-slot');
+      const fsPipBadge = document.getElementById('fs-pip-badge');
+      const fsPipBody = document.getElementById('fs-pip-body');
+      const btnTogglePip = document.getElementById('btn-toggle-pip');
+      const stepEls = [0, 1, 2, 3].map(i => document.getElementById(`step-${i}`));
+      const btnPlayAnim = document.getElementById('btn-play-anim');
+      const animBtnText = document.getElementById('anim-btn-text');
+
+      const btnCdRuler = document.getElementById('btn-cd-ruler');
+      const btnCdClear = document.getElementById('btn-cd-clear');
+      const waferModeHint = document.getElementById('wafer-mode-hint');
+      const cdResultCard = document.getElementById('cd-result-card');
+      const cdDesignVal = document.getElementById('cd-design-val');
+      const cdActualVal = document.getElementById('cd-actual-val');
+      const cdVarVal = document.getElementById('cd-var-val');
+      const cdPassBadge = document.getElementById('cd-pass-badge');
+      const themeToggleGroup = document.getElementById('theme-toggle-group');
+
+      // ==========================================
+      // 3. 座標轉換 (World µm ↔ Mask Px ↔ View Px)
+      // ==========================================
+      function worldToMaskPx(wx, wy) {
+        return { x: ((wx - state.originX) / state.fovUm + 0.5) * MASK_SIZE, y: ((wy - state.originY) / state.fovUm + 0.5) * MASK_SIZE };
+      }
+      function maskPxToWorld(mx, my) {
+        return { x: (mx / MASK_SIZE - 0.5) * state.fovUm + state.originX, y: (my / MASK_SIZE - 0.5) * state.fovUm + state.originY };
+      }
+      function clampPan() {
+        const viewSize = MASK_SIZE / state.zoom;
+        const maxPan = Math.max(0, MASK_SIZE - viewSize);
+        state.panX = Math.max(0, Math.min(maxPan, state.panX));
+        state.panY = Math.max(0, Math.min(maxPan, state.panY));
+      }
+      function screenToMaskPx(clientX, clientY) {
+        const rect = maskViewCanvas.getBoundingClientRect();
+        const nx = (clientX - rect.left) / rect.width;
+        const ny = (clientY - rect.top) / rect.height;
+        const viewSize = MASK_SIZE / state.zoom;
+        return {
+          x: Math.max(0, Math.min(MASK_SIZE, state.panX + nx * viewSize)),
+          y: Math.max(0, Math.min(MASK_SIZE, state.panY + ny * viewSize))
+        };
+      }
+      function screenToWorldUm(clientX, clientY) {
+        const m = screenToMaskPx(clientX, clientY);
+        return maskPxToWorld(m.x, m.y);
+      }
+      function maskPxToViewPx(mx, my) {
+        const viewSize = MASK_SIZE / state.zoom;
+        return {
+          x: ((mx - state.panX) / viewSize) * maskViewCanvas.width,
+          y: ((my - state.panY) / viewSize) * maskViewCanvas.height
+        };
+      }
+      function worldToViewPx(wx, wy) {
+        const m = worldToMaskPx(wx, wy);
+        return maskPxToViewPx(m.x, m.y);
+      }
+      function setZoomAround(newZoom, pivotMaskX, pivotMaskY) {
+        const clamped = Math.max(1.0, Math.min(12.0, newZoom));
+        const oldView = MASK_SIZE / state.zoom;
+        const newView = MASK_SIZE / clamped;
+        const relX = (pivotMaskX - state.panX) / oldView;
+        const relY = (pivotMaskY - state.panY) / oldView;
+        state.zoom = clamped;
+        state.panX = pivotMaskX - relX * newView;
+        state.panY = pivotMaskY - relY * newView;
+        clampPan();
+        updateZoomReadout();
+        renderMaskView();
+      }
+
+      // ==========================================
+      // 4. 向量光柵化引擎 (支援雙層對準偏移與旋轉)
+      // ==========================================
+      // 以 (ox, oy) 為視窗中心，把前 n 個指令畫到 ctx。鏡像指令需要「反射後視窗」的內容，故遞迴渲染。
+      const rasterPool = [];
+      function drawCommandsInto(ctx, n, ox, oy, depth, fov = state.fovUm) {
+        const pxPerUm = MASK_SIZE / fov;
+        const w2m = (wx, wy) => ({ x: ((wx - ox) / fov + 0.5) * MASK_SIZE, y: ((wy - oy) / fov + 0.5) * MASK_SIZE });
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, MASK_SIZE, MASK_SIZE);
+
+        for (let k = 0; k < n; k++) {
+          const cmd = state.commands[k];
+          if (cmd.type === 'invert') {
+            const img = ctx.getImageData(0, 0, MASK_SIZE, MASK_SIZE);
+            const d = img.data;
+            for (let q = 0; q < d.length; q += 4) {
+              const inv = 255 - d[q];
+              d[q] = inv; d[q + 1] = inv; d[q + 2] = inv;
+            }
+            ctx.putImageData(img, 0, 0);
+            continue;
+          }
+          if (cmd.type === 'mirror') {
+            // 世界座標對 x=0 (或 y=0) 鏡射：像素 (視窗 W) = 像素 (反射視窗 W')，反射視窗中心為 (-ox, oy) 或 (ox, -oy)
+            if (!rasterPool[depth]) {
+              const c = document.createElement('canvas');
+              c.width = MASK_SIZE; c.height = MASK_SIZE;
+              rasterPool[depth] = { canvas: c, ctx: c.getContext('2d', { willReadFrequently: true }) };
+            }
+            const tmp = rasterPool[depth];
+            drawCommandsInto(tmp.ctx, k, cmd.axis === 'h' ? -ox : ox, cmd.axis === 'v' ? -oy : oy, depth + 1, fov);
+            ctx.save();
+            ctx.globalCompositeOperation = 'darken';
+            if (cmd.axis === 'h') { ctx.translate(MASK_SIZE, 0); ctx.scale(-1, 1); }
+            else { ctx.translate(0, MASK_SIZE); ctx.scale(1, -1); }
+            ctx.drawImage(tmp.canvas, 0, 0);
+            ctx.restore();
+            continue;
+          }
+
+          const col = cmd.pol === 1 ? '#000000' : '#ffffff';
+          if (cmd.type === 'rect') {
+            const p1 = w2m(cmd.x, cmd.y);
+            ctx.fillStyle = col;
+            ctx.fillRect(p1.x, p1.y, cmd.w * pxPerUm, cmd.h * pxPerUm);
+          } else if (cmd.type === 'poly') {
+            if (cmd.pts.length < 3) continue;
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            const p0 = w2m(cmd.pts[0].x, cmd.pts[0].y);
+            ctx.moveTo(p0.x, p0.y);
+            for (let q = 1; q < cmd.pts.length; q++) {
+              const pq = w2m(cmd.pts[q].x, cmd.pts[q].y);
+              ctx.lineTo(pq.x, pq.y);
+            }
+            ctx.closePath();
+            ctx.fill();
+          } else if (cmd.type === 'stroke') {
+            if (cmd.pts.length === 0) continue;
+            ctx.save();
+            ctx.strokeStyle = col;
+            ctx.fillStyle = col;
+            ctx.lineWidth = Math.max(1, cmd.widthUm * pxPerUm);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            if (cmd.pts.length === 1) {
+              const p0 = w2m(cmd.pts[0].x, cmd.pts[0].y);
+              ctx.beginPath();
+              ctx.arc(p0.x, p0.y, Math.max(0.5, (cmd.widthUm * pxPerUm) / 2), 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.beginPath();
+              const p0 = w2m(cmd.pts[0].x, cmd.pts[0].y);
+              ctx.moveTo(p0.x, p0.y);
+              for (let q = 1; q < cmd.pts.length; q++) {
+                const pq = w2m(cmd.pts[q].x, cmd.pts[q].y);
+                ctx.lineTo(pq.x, pq.y);
+              }
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+      }
+
+      function rasterizeCommandsToMask() {
+        drawCommandsInto(maskOffCtx, state.commands.length, state.originX, state.originY, 0);
+        updateSliceLabel();
+        syncSimulationFromMask();
+      }
+
+      let rasterPending = false;
+      function scheduleRasterize() {
+        if (rasterPending) return;
+        rasterPending = true;
+        requestAnimationFrame(() => { rasterPending = false; rasterizeCommandsToMask(); });
+      }
+
+      function scaleAllCommands(ratio) {
+        for (const cmd of [...state.commands, ...state.redoStack]) {
+          if (cmd.type === 'rect') {
+            cmd.x *= ratio; cmd.y *= ratio; cmd.w *= ratio; cmd.h *= ratio;
+          } else if (cmd.type === 'poly') {
+            for (const p of cmd.pts) { p.x *= ratio; p.y *= ratio; }
+          } else if (cmd.type === 'stroke') {
+            cmd.widthUm *= ratio;
+            for (const p of cmd.pts) { p.x *= ratio; p.y *= ratio; }
+          }
+        }
+      }
+
+      function updateFov(newFov) {
+        const clamped = Math.max(20, Math.min(500, Math.round(newFov)));
+        if (clamped === state.fovUm) return;
+        const oldFov = state.fovUm;
+        state.fovUm = clamped;
+        if (!state.lockPhysicalSize) {
+          const r = clamped / oldFov;
+          scaleAllCommands(r);
+          state.underlayBaseUm *= r; state.underlayCx *= r; state.underlayCy *= r;
+          state.originX *= r; state.originY *= r;
+        }
+        syncFovUI();
+        updateSliceLabel();
+        rasterizeCommandsToMask();
+      }
+
+      function syncFovUI() {
+        document.querySelectorAll('.fov-slider-sync').forEach(s => s.value = state.fovUm);
+        document.querySelectorAll('.fov-readout').forEach(el => el.textContent = `${state.fovUm} µm`);
+        document.querySelectorAll('.fov-btn').forEach(b => {
+          b.classList.toggle('btn-active', Number(b.dataset.fov) === state.fovUm);
+        });
+      }
+
+      function syncLockUI() {
+        document.querySelectorAll('.lock-size-btn').forEach(btn => {
+          btn.classList.toggle('btn-active-emerald', state.lockPhysicalSize);
+          btn.classList.toggle('btn-active-amber', !state.lockPhysicalSize);
+        });
+        document.querySelectorAll('.lock-btn-label').forEach(el => {
+          el.textContent = state.lockPhysicalSize ? '🔒 固定原圖尺寸' : '🔓 隨比例尺縮放';
+        });
+        if (state.lockPhysicalSize) {
+          lockStatusBanner.className = 'text-[10.5px] font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 leading-snug';
+          lockStatusBanner.textContent = '🔒 物理尺寸已固定（調整視場不改變原圖 µm 大小，視野外圖形完整保留）';
+        } else {
+          lockStatusBanner.className = 'text-[10.5px] font-semibold px-2.5 py-1.5 rounded-xl bg-amber-950/50 border border-amber-500/40 text-amber-300 leading-snug';
+          lockStatusBanner.textContent = '🔓 隨比例尺縮放（調整視場時，既有圖形將等比例縮放物理 µm 尺寸）';
+        }
+      }
+
+      // ==========================================
+      // 5. Undo / Redo 與 3 大向量範本
+      // ==========================================
+      function pushCommand(cmd) {
+        state.commands.push(cmd);
+        state.redoStack = [];
+        updateHistoryButtons();
+        markCustomPattern();
+        rasterizeCommandsToMask();
+      }
+      // 載入範本 / JSON 會整份換掉光罩；先存快照，讓「復原」可以回到原本的圖
+      function snapshotDoc() {
+        return { commands: state.commands, baseLen: state.baseLen, basePreset: state.basePreset, preset: state.preset,
+                 originX: state.originX, originY: state.originY, fovUm: state.fovUm };
+      }
+      function restoreDoc(d) {
+        Object.assign(state, d);
+        syncFovUI();
+        updateSliceLabel();
+        if (d.preset) setPresetActiveUI(d.preset); else markCustomPattern();
+      }
+      function rememberDoc() {
+        if (state.preset || state.commands.length === 0) return; // 未修改的範本不需要保留
+        state.docStack.push(snapshotDoc());
+        if (state.docStack.length > 20) state.docStack.shift();
+      }
+      function performUndo() {
+        const atBase = state.commands.length <= state.baseLen;
+        if (atBase && state.docStack.length === 0) return;
+        cancelActivePath();
+        if (atBase) {
+          const cur = snapshotDoc();
+          restoreDoc(state.docStack.pop());
+          state.redoStack = [{ type: 'doc', doc: cur }];
+          showToast('已復原到載入前的光罩');
+        } else {
+          state.redoStack.push(state.commands.pop());
+          if (state.basePreset && state.commands.length === state.baseLen) setPresetActiveUI(state.basePreset);
+          else markCustomPattern();
+        }
+        updateHistoryButtons();
+        rasterizeCommandsToMask();
+      }
+      function performRedo() {
+        if (state.redoStack.length === 0) return;
+        cancelActivePath();
+        const next = state.redoStack.pop();
+        if (next.type === 'doc') {
+          state.docStack.push(snapshotDoc());
+          restoreDoc(next.doc);
+        } else {
+          state.commands.push(next);
+          markCustomPattern();
+        }
+        updateHistoryButtons();
+        rasterizeCommandsToMask();
+      }
+      function updateHistoryButtons() {
+        const canUndo = state.commands.length > state.baseLen || state.docStack.length > 0;
+        const canRedo = state.redoStack.length > 0;
+        document.querySelectorAll('.undo-btn').forEach(b => b.disabled = !canUndo);
+        document.querySelectorAll('.redo-btn').forEach(b => b.disabled = !canRedo);
+      }
+      function markCustomPattern() {
+        state.preset = null;
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('btn-active'));
+        customBadge.classList.remove('hidden');
+      }
+      function setPresetActiveUI(name) {
+        state.preset = name;
+        document.querySelectorAll('.preset-btn').forEach(b => {
+          b.classList.toggle('btn-active', b.dataset.preset === name);
+        });
+        customBadge.classList.add('hidden');
+      }
+
+      function loadPreset(name) {
+        stopAnimation();
+        cancelActivePath();
+        rememberDoc();
+        state.commands = [];
+        state.redoStack = [];
+        state.originX = 0; state.originY = 0;
+
+        if (name === 'dual') {
+          // ⚡ 標準雙電極 (中央間隙 4.8 µm)
+          state.commands.push({ type: 'rect', x: -43, y: -25, w: 23.5, h: 50, pol: 1 });
+          state.commands.push({
+            type: 'poly', pol: 1,
+            pts: [
+              { x: -19.5, y: -25 }, { x: -8.6, y: -6.25 }, { x: -2.4, y: -6.25 },
+              { x: -2.4, y: 6.25 }, { x: -8.6, y: 6.25 }, { x: -19.5, y: 25 }
+            ]
+          });
+          state.commands.push({ type: 'rect', x: 19.5, y: -25, w: 23.5, h: 50, pol: 1 });
+          state.commands.push({
+            type: 'poly', pol: 1,
+            pts: [
+              { x: 19.5, y: -25 }, { x: 8.6, y: -6.25 }, { x: 2.4, y: -6.25 },
+              { x: 2.4, y: 6.25 }, { x: 8.6, y: 6.25 }, { x: 19.5, y: 25 }
+            ]
+          });
+          state.commands.push({ type: 'rect', x: -22.5, y: -39, w: 45, h: 3.2, pol: 1 });
+          state.commands.push({ type: 'rect', x: -22.5, y: 35.8, w: 45, h: 3.2, pol: 1 });
+        } else if (name === 'lines') {
+          // ▤ 平行線寬測試 (5.5 µm / 3.1 µm / 1.6 µm，適合觀察負光阻膨脹與繞射極限)
+          for (let x = -41.5; x < -9; x += 11) {
+            state.commands.push({ type: 'rect', x, y: -36.5, w: 5.5, h: 73, pol: 1 });
+          }
+          for (let x = -4; x < 19.5; x += 6.25) {
+            state.commands.push({ type: 'rect', x, y: -36.5, w: 3.1, h: 73, pol: 1 });
+          }
+          for (let x = 24.2; x < 42.5; x += 3.5) {
+            state.commands.push({ type: 'rect', x, y: -36.5, w: 1.6, h: 73, pol: 1 });
+          }
+        }
+
+        state.baseLen = state.commands.length;
+        state.basePreset = name;
+        state.sliceY = 128;
+        setPresetActiveUI(name);
+        if (state.docStack.length > 0) showToast('已載入範本，按「復原」可找回原本的圖');
+        updateHistoryButtons();
+        updateSliceLabel();
+        rasterizeCommandsToMask();
+      }
+
+      // ==========================================
+      // 6. 1-2-5 工程級動態微米比例尺
+      // ==========================================
+      const SCALE_STEPS = [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500];
+      function pickScaleBarUm(visibleFovUm) {
+        const target = visibleFovUm * 0.24;
+        let best = SCALE_STEPS[0];
+        for (const s of SCALE_STEPS) {
+          if (s <= target * 1.25) best = s;
+        }
+        return best;
+      }
+      function drawScaleBar(ctx, canvasW, canvasH, visibleFovUm) {
+        const barUm = pickScaleBarUm(visibleFovUm);
+        const barPx = (barUm / visibleFovUm) * canvasW;
+        const padX = 10, padY = 10;
+        const boxW = Math.max(barPx + 18, 62);
+        const boxH = 28;
+        const bx = padX, by = canvasH - padY - boxH;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.85)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        const lx = bx + 9, ly = by + 20;
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly - 4); ctx.lineTo(lx, ly); ctx.lineTo(lx + barPx, ly); ctx.lineTo(lx + barPx, ly - 4);
+        ctx.stroke();
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = '700 10.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(barUm < 1 ? `${barUm.toFixed(1)} µm` : `${barUm} µm`, lx, by + 12.5);
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 7. 物理模擬引擎 (波長繞射 + 顯影溫度 + 負光阻膨脹 + 後段蝕刻/Lift-off)
+      // ==========================================
+      function gaussianBlur2D(src, dst, sigma) {
+        if (sigma < 0.35) {
+          dst.set(src);
+          return;
+        }
+        const radius = Math.max(1, Math.ceil(sigma * 3));
+        const kernel = new Float32Array(radius * 2 + 1);
+        let sum = 0;
+        for (let i = -radius; i <= radius; i++) {
+          const v = Math.exp(-(i * i) / (2 * sigma * sigma));
+          kernel[i + radius] = v;
+          sum += v;
+        }
+        for (let i = 0; i < kernel.length; i++) kernel[i] /= sum;
+
+        // 水平：先把一列向兩側延伸邊界值，內迴圈就不必檢查邊界
+        const line = new Float32Array(SIM_SIZE + radius * 2);
+        for (let y = 0; y < SIM_SIZE; y++) {
+          const row = y * SIM_SIZE;
+          line.fill(src[row], 0, radius);
+          line.set(src.subarray(row, row + SIM_SIZE), radius);
+          line.fill(src[row + SIM_SIZE - 1], radius + SIM_SIZE);
+          for (let x = 0; x < SIM_SIZE; x++) {
+            let acc = 0;
+            for (let k = 0; k < kernel.length; k++) acc += line[x + k] * kernel[k];
+            tempBuf[row + x] = acc;
+          }
+        }
+        // 垂直：整列累加，記憶體存取連續
+        dst.fill(0);
+        for (let y = 0; y < SIM_SIZE; y++) {
+          const row = y * SIM_SIZE;
+          for (let k = -radius; k <= radius; k++) {
+            const sr = Math.max(0, Math.min(SIM_SIZE - 1, y + k)) * SIM_SIZE, wt = kernel[k + radius];
+            for (let x = 0; x < SIM_SIZE; x++) dst[row + x] += tempBuf[sr + x] * wt;
+          }
+        }
+      }
+
+      function syncSimulationFromMask() {
+        // 對準偏移時，晶圓視窗對應到光罩上的另一塊區域：直接光柵化那塊區域，視野外的圖形才不會被當成透光
+        const on = state.overlayOn;
+        const rad = (on ? state.overlayRot : 0) * Math.PI / 180;
+        const dx = on ? state.overlayX : 0, dy = on ? state.overlayY : 0;
+        const cosR = Math.cos(rad), sinR = Math.sin(rad);
+        const toMask = (wx, wy) => ({ x: (wx - dx) * cosR + (wy - dy) * sinR, y: -(wx - dx) * sinR + (wy - dy) * cosR });
+        const c = toMask(state.originX, state.originY);
+        const srcFov = state.fovUm * (Math.abs(cosR) + Math.abs(sinR));
+        let srcCtx = maskOffCtx;
+        if (rad !== 0 || dx !== 0 || dy !== 0) {
+          srcCtx = overlayCtx;
+          drawCommandsInto(overlayCtx, state.commands.length, c.x, c.y, 0, srcFov);
+        }
+        const srcData = srcCtx.getImageData(0, 0, MASK_SIZE, MASK_SIZE).data;
+        const k = MASK_SIZE / srcFov, umPerSim = state.fovUm / SIM_SIZE;
+        for (let y = 0; y < SIM_SIZE; y++) {
+          for (let x = 0; x < SIM_SIZE; x++) {
+            const ux = (x + 0.5 - SIM_SIZE / 2) * umPerSim, uy = (y + 0.5 - SIM_SIZE / 2) * umPerSim;
+            const sx = Math.max(0, Math.min(MASK_SIZE - 1, Math.floor((ux * cosR + uy * sinR) * k + MASK_SIZE / 2 + 1e-6)));
+            const sy = Math.max(0, Math.min(MASK_SIZE - 1, Math.floor((-ux * sinR + uy * cosR) * k + MASK_SIZE / 2 + 1e-6)));
+            simMask[y * SIM_SIZE + x] = srcData[(sy * MASK_SIZE + sx) * 4] / 255;
+          }
+        }
+
+        // 依光源波長 λ 與目前視場 FOV 物理計算繞射模糊半徑 (px)
+        const pxPerUmSim = SIM_SIZE / state.fovUm;
+        // 物理模糊核 (µm)，只設像素下限、不設上限，小視場下各波長才不會變成同一個結果
+        const physDiffUm = WL_INFO[state.wavelengthNm].blurUm || 0.72 * state.wavelengthNm / 365;
+        const sigmaCore = Math.max(0.7, physDiffUm * pxPerUmSim);
+        const sigmaWide = Math.max(2.2, sigmaCore * 2.4);
+
+        gaussianBlur2D(simMask, aerialCore, sigmaCore);
+        gaussianBlur2D(simMask, aerialWide, sigmaWide);
+
+        renderMaskView();
+        runDevelopmentAndRender();
+      }
+
+      // 誤差函數 (Abramowitz-Stegun 7.1.26)，用於把「向外膨脹 r µm」換算成門檻偏移量
+      function erfApprox(x) {
+        const s = x < 0 ? -1 : 1; x = Math.abs(x);
+        const t = 1 / (1 + 0.3275911 * x);
+        const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+        return s * y;
+      }
+
+      function simulateDevelopment(effectiveDevTime) {
+        const D = state.dose / 110.0;
+        // 顯影液溫度效應 (23°C 為標準 1.0x，每升高 1°C 速率約增 5.5%)
+        const tempFactor = Math.exp((state.devTemp - 23) * 0.055);
+        const t = effectiveDevTime * tempFactor;
+        const isPos = state.prType === 'positive';
+        const doSwell = !isPos && state.swellingOn;
+
+        const bloomWeight = Math.max(0, Math.min(0.36, (D - 1.0) * 0.28));
+        const R_max = 0.035;
+        const R_min = 0.0013;
+        const D_th = 0.50;
+        // 顯影溫度偏離也會影響側壁對比度 gamma
+        const tempSlopePenalty = Math.abs(state.devTemp - 23) * 0.14;
+        const gamma = Math.max(3.2, (isPos ? 7.8 : 5.2) - tempSlopePenalty);
+
+        // 負光阻膨脹物理：約 1.4 µm 溶劑膨脹半徑，小於 3 µm 縫隙會明顯黏連橋接
+        const pxPerUmSim = SIM_SIZE / state.fovUm;
+        const swellStrength = doSwell ? Math.min(1.5, t / 55.0) : 0;
+
+        // 膨脹物理 (以 µm 為單位，與 FOV 無關)：交聯區向外擴張 r = 1.4 µm × 強度。
+        // 做法：把空間像以 σ = 0.8r 模糊，再降低門檻 (加 bias = 0.5·erf(r/(σ√2)))，
+        // 等效於把交聯區沿直邊外推 r。因此寬度 < 2r 的開口 (≈ 3 µm) 會被擠壓閉合 (橋接)。
+        let swellBias = 0;
+        if (doSwell && swellStrength > 0) {
+          const rUm = 1.4 * swellStrength;
+          const rPx = rUm * pxPerUmSim;
+          const sigmaPx = Math.max(0.6, 0.8 * rPx);
+          swellBias = 0.5 * erfApprox(rPx / (sigmaPx * Math.SQRT2));
+          gaussianBlur2D(aerialCore, swellBuf, sigmaPx);
+        }
+
+        const heightFor = (I) => {
+          const e = (isPos ? -gamma : gamma) * (D * I - D_th) / 0.5;
+          const h = 1.0 - (R_min + (R_max - R_min) / (1.0 + Math.exp(e))) * t;
+          return h < 0 ? 0 : (h > 1 ? 1 : h);
+        };
+
+        for (let y = 0; y < SIM_SIZE; y++) {
+          const row = y * SIM_SIZE;
+          for (let x = 0; x < SIM_SIZE; x++) {
+            const idx = row + x;
+            let I = aerialCore[idx] * (1.0 - bloomWeight) + aerialWide[idx] * bloomWeight;
+
+            const base = heightFor(I);
+            baseHeight[idx] = base;
+            heightMap[idx] = base;
+            if (swellBias > 0) {
+              // 膨脹只會讓交聯區變大，不會縮小；邊緣微不規則以 µm 座標 (約 3 µm 週期) 計算，不隨 FOV 改變
+              const xUm = x / pxPerUmSim, yUm = y / pxPerUmSim;
+              const ripple = 0.03 * swellStrength * Math.sin(xUm * 2.1 + yUm * 1.4) * Math.cos(yUm * 1.9 - xUm * 1.1);
+              I = Math.max(I, Math.min(1.3, swellBuf[idx] + swellBias + ripple));
+              heightMap[idx] = heightFor(I);
+            }
+          }
+        }
+
+        computeDownstreamProcess();
+      }
+
+      const WET_UNDERCUT_UM = 1.2; // 每側底切量 (µm)
+
+      // 每個像素到最近開口像素的歐氏距離平方 (Felzenszwalb–Huttenlocher 兩趟一維轉換)
+      function distanceToOpenSq(out) {
+        const N = SIM_SIZE, INF = 1e9;
+        for (let i = 0; i < out.length; i++) out[i] = heightMap[i] > 0.35 ? INF : 0;
+        const f = new Float64Array(N), v = new Int32Array(N), z = new Float64Array(N + 1);
+        const pass = (start, step) => {
+          for (let q = 0; q < N; q++) f[q] = out[start + q * step];
+          let k = 0; v[0] = 0; z[0] = -Infinity; z[1] = Infinity;
+          for (let q = 1; q < N; q++) {
+            let x;
+            do {
+              const p = v[k];
+              x = ((f[q] + q * q) - (f[p] + p * p)) / (2 * (q - p));
+            } while (x <= z[k] && --k >= 0);
+            k++; v[k] = q; z[k] = x; z[k + 1] = Infinity;
+          }
+          k = 0;
+          for (let q = 0; q < N; q++) {
+            while (z[k + 1] < q) k++;
+            out[start + q * step] = (q - v[k]) * (q - v[k]) + f[v[k]];
+          }
+        };
+        for (let x = 0; x < N; x++) pass(x, N);
+        for (let y = 0; y < N; y++) pass(y * N, 1);
+      }
+
+      // 檢查前段結果是否足以支撐後段製程，並找出整塊消失的圖形
+      function analyzePattern() {
+        const N = SIM_SIZE, isPos = state.prType === 'positive', liftoff = state.processStage === 'liftoff';
+        let openN = 0, opened = 0, resistN = 0, kept = 0;
+        for (let i = 0; i < heightMap.length; i++) {
+          const a = isPos ? aerialCore[i] : 1 - aerialCore[i]; // 接近 1 = 設計開口深處
+          if (a > 0.85) { openN++; if (heightMap[i] <= 0.35) opened++; }
+          else if (a < 0.15) { resistN++; if (heightMap[i] > 0.35) kept++; }
+        }
+        const isOpen = (i) => (simMask[i] > 0.5) === isPos;
+        // 設計開口應該「被蝕刻 / 有金屬」，設計光阻區應該「留下薄膜 / 沒有金屬」
+        const okOpen = liftoff ? (i) => downstreamMap[i] > 0.7 : (i) => downstreamMap[i] < 0.5;
+        const okResist = liftoff ? (i) => downstreamMap[i] < 0.5 : (i) => downstreamMap[i] > 0.5;
+        const seen = new Uint8Array(N * N), stack = new Int32Array(N * N);
+        let lostOpen = 0, lostResist = 0;
+        for (let s0 = 0; s0 < N * N; s0++) {
+          if (seen[s0]) continue;
+          const cls = isOpen(s0), ok = cls ? okOpen : okResist;
+          let top = 0, area = 0, alive = false;
+          stack[top++] = s0; seen[s0] = 1;
+          const visit = (j) => { if (!seen[j] && isOpen(j) === cls) { seen[j] = 1; stack[top++] = j; } };
+          while (top > 0) {
+            const i = stack[--top], x = i % N;
+            area++;
+            if (!alive && ok(i)) alive = true;
+            if (x > 0) visit(i - 1);
+            if (x < N - 1) visit(i + 1);
+            if (i >= N) visit(i - N);
+            if (i < N * (N - 1)) visit(i + N);
+          }
+          if (!alive && area >= 12) { if (cls) lostOpen++; else lostResist++; }
+        }
+        return {
+          blocked: openN > 50 && opened / openN < 0.05,
+          resistLost: resistN > 50 && kept / resistN < 0.5,
+          lostOpen, lostResist
+        };
+      }
+
+      // 計算後段製程 (濕蝕刻 / 乾蝕刻 RIE / 金屬 Lift-off)
+      function computeDownstreamProcess() {
+        const pxPerUmSim = SIM_SIZE / state.fovUm;
+        state.liftoffIssue = false;
+
+        if (state.processStage === 'adi') {
+          downstreamMap.set(heightMap);
+          return;
+        }
+
+        if (state.processStage === 'wet') {
+          // 濕蝕刻：蝕刻液從開口進入，向光阻下方等向性橫向蝕刻固定的 µm 距離 (與 FOV 無關)；沒有開口就不會蝕刻
+          const undercutPx = WET_UNDERCUT_UM * pxPerUmSim;
+          distanceToOpenSq(etchBuf);
+          for (let i = 0; i < heightMap.length; i++) {
+            downstreamMap[i] = Math.max(0, Math.min(1, Math.sqrt(etchBuf[i]) - undercutPx));
+          }
+        } else if (state.processStage === 'rie') {
+          // 乾蝕刻 (RIE)：非等向性垂直轉移，幾乎無底切
+          for (let i = 0; i < heightMap.length; i++) {
+            downstreamMap[i] = heightMap[i] > 0.38 ? 1.0 : 0.0;
+          }
+        } else if (state.processStage === 'liftoff') {
+          // 金屬 Lift-off：金屬沉積於「沒有光阻的開口區」(heightMap 接近 0)
+          // 若顯影不足有底膠殘留 (scum: 0.06 < h < 0.35) 或側壁過斜，將導致剝離失敗 (殘留/撕裂/短路)
+          let scumCount = 0;
+          const isPos = state.prType === 'positive';
+          const tEff = state.devTime * Math.exp((state.devTemp - 23) * 0.055);
+          const isSloped = (state.prType === 'positive' && (tEff < 45 || state.dose < 85));
+
+          for (let i = 0; i < heightMap.length; i++) {
+            const h = heightMap[i];
+            // 開口區深處 (離邊緣遠)：此處仍殘留光阻 = 真正的底膠 (Scum)，不含邊緣過渡帶
+            const openDeep = isPos ? aerialCore[i] > 0.85 : aerialCore[i] < 0.15;
+            // 用不含膨脹的膜厚判斷底膠；膨脹擠入造成的封口另由 analyzePattern 回報
+            const isScum = openDeep && baseHeight[i] >= 0.12;
+            if (isScum) scumCount++;
+            if (h < 0.12) {
+              downstreamMap[i] = 1.0; // 乾淨開口區 → 完整金屬電極
+            } else if (h < 0.42) {
+              if (isScum) downstreamMap[i] = isSloped ? 0.55 : 0.25;               // 底膠阻擋
+              else downstreamMap[i] = isSloped ? 0.55 : (h < 0.27 ? 1.0 : 0.0);      // 正常邊緣過渡帶；側壁過斜才撕裂
+            } else {
+              downstreamMap[i] = 0.0; // 光阻上方金屬被剝離帶走
+            }
+          }
+          state.pattern = analyzePattern();
+          state.liftoffIssue = state.pattern.resistLost || scumCount > 100 || isSloped;
+          return;
+        }
+        state.pattern = analyzePattern();
+      }
+
+      function runDevelopmentAndRender() {
+        simulateDevelopment(state.isAnimating ? state.animDevTime : state.devTime);
+        renderWaferViews();
+        renderProfileCanvas();
+        renderProcessWindow();
+        updateDiagnostics();
+        if (state.cdLine) updateCdMeasurement();
+      }
+
+      // ==========================================
+      // 8. 左側光罩視窗渲染 (含顯微鏡底圖、網格、即時量測、比例尺、迷你圖)
+      // ==========================================
+      function renderMaskView() {
+        const w = maskViewCanvas.width, h = maskViewCanvas.height;
+        const ctx = maskViewCtx;
+        const viewSize = MASK_SIZE / state.zoom;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. 光罩底圖
+        ctx.save();
+        ctx.imageSmoothingEnabled = state.zoom < 3;
+        ctx.drawImage(maskOffscreen, state.panX, state.panY, viewSize, viewSize, 0, 0, w, h);
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+
+        // 2. 顯微鏡照片半透明底圖 (Underlay Tracing)
+        if (state.underlayImg && state.underlayShow) {
+          ctx.save();
+          ctx.globalAlpha = state.underlayAlpha;
+          const img = state.underlayImg;
+          const aspect = img.width / img.height;
+          const baseUm = state.underlayBaseUm * state.underlayScale;
+          const wUm = aspect >= 1 ? baseUm : baseUm * aspect;
+          const hUm = aspect >= 1 ? baseUm / aspect : baseUm;
+          const tl = worldToMaskPx(state.underlayCx - wUm / 2, state.underlayCy - hUm / 2);
+          const topLeftMaskX = tl.x, topLeftMaskY = tl.y;
+          const drawW = wUm * MASK_SIZE / state.fovUm, drawH = hUm * MASK_SIZE / state.fovUm;
+          const v1 = maskPxToViewPx(topLeftMaskX, topLeftMaskY);
+          const v2 = maskPxToViewPx(topLeftMaskX + drawW, topLeftMaskY + drawH);
+          ctx.drawImage(img, v1.x, v1.y, v2.x - v1.x, v2.y - v1.y);
+          ctx.restore();
+        }
+
+        // 3. 自適應物理微米網格
+        if (state.showGrid) {
+          const visibleFovUm = state.fovUm / state.zoom;
+          const stepUm = Math.max(0.5, pickScaleBarUm(visibleFovUm) / 2);
+          const minWorld = maskPxToWorld(state.panX, state.panY);
+          const maxWorld = maskPxToWorld(state.panX + viewSize, state.panY + viewSize);
+          const startX = Math.floor(minWorld.x / stepUm) * stepUm;
+          const startY = Math.floor(minWorld.y / stepUm) * stepUm;
+
+          ctx.save();
+          ctx.lineWidth = 1;
+          for (let ux = startX; ux <= maxWorld.x; ux += stepUm) {
+            const vx = worldToViewPx(ux, 0).x;
+            const isOrigin = Math.abs(ux) < 1e-4;
+            const isMajor = Math.abs(Math.round(ux / (stepUm * 2)) * (stepUm * 2) - ux) < 1e-4;
+            ctx.strokeStyle = isOrigin ? 'rgba(56,189,248,0.48)' : (isMajor ? 'rgba(56,189,248,0.24)' : 'rgba(56,189,248,0.1)');
+            ctx.beginPath(); ctx.moveTo(vx, 0); ctx.lineTo(vx, h); ctx.stroke();
+          }
+          for (let uy = startY; uy <= maxWorld.y; uy += stepUm) {
+            const vy = worldToViewPx(0, uy).y;
+            const isOrigin = Math.abs(uy) < 1e-4;
+            const isMajor = Math.abs(Math.round(uy / (stepUm * 2)) * (stepUm * 2) - uy) < 1e-4;
+            ctx.strokeStyle = isOrigin ? 'rgba(56,189,248,0.48)' : (isMajor ? 'rgba(56,189,248,0.24)' : 'rgba(56,189,248,0.1)');
+            ctx.beginPath(); ctx.moveTo(0, vy); ctx.lineTo(w, vy); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 4. 繪圖即時預覽
+        const strokeCol = state.polarity === 1 ? '#38bdf8' : '#fb7185';
+        const fillCol = state.polarity === 1 ? 'rgba(56, 189, 248, 0.25)' : 'rgba(251, 113, 133, 0.25)';
+
+        if (state.tool === 'rect' && state.rectStartWorld && state.hoverWorldPt) {
+          const p1 = worldToViewPx(state.rectStartWorld.x, state.rectStartWorld.y);
+          const p2 = worldToViewPx(state.hoverWorldPt.x, state.hoverWorldPt.y);
+          ctx.save();
+          ctx.fillStyle = fillCol; ctx.strokeStyle = strokeCol; ctx.lineWidth = 2;
+          ctx.fillRect(Math.min(p1.x, p2.x), Math.min(p1.y, p2.y), Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y));
+          ctx.strokeRect(Math.min(p1.x, p2.x), Math.min(p1.y, p2.y), Math.abs(p2.x - p1.x), Math.abs(p2.y - p1.y));
+          const wUm = Math.abs(state.hoverWorldPt.x - state.rectStartWorld.x);
+          const hUm = Math.abs(state.hoverWorldPt.y - state.rectStartWorld.y);
+          drawFloatingTag(ctx, p2.x + 10, p2.y - 10, `${wUm.toFixed(1)} × ${hUm.toFixed(1)} µm`);
+          ctx.restore();
+        }
+
+        if (state.tool === 'polygon' && state.polyWorldPts.length > 0) {
+          ctx.save();
+          ctx.beginPath();
+          const v0 = worldToViewPx(state.polyWorldPts[0].x, state.polyWorldPts[0].y);
+          ctx.moveTo(v0.x, v0.y);
+          for (let i = 1; i < state.polyWorldPts.length; i++) {
+            const vi = worldToViewPx(state.polyWorldPts[i].x, state.polyWorldPts[i].y);
+            ctx.lineTo(vi.x, vi.y);
+          }
+          if (state.hoverWorldPt) {
+            const vh = worldToViewPx(state.hoverWorldPt.x, state.hoverWorldPt.y);
+            ctx.lineTo(vh.x, vh.y);
+          }
+          ctx.strokeStyle = strokeCol; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.stroke();
+          if (state.polyWorldPts.length >= 2) { ctx.fillStyle = fillCol; ctx.fill(); }
+          ctx.setLineDash([]);
+          state.polyWorldPts.forEach((pt, idx) => {
+            const vp = worldToViewPx(pt.x, pt.y);
+            ctx.beginPath(); ctx.arc(vp.x, vp.y, idx === 0 ? 5.5 : 4, 0, Math.PI * 2);
+            ctx.fillStyle = idx === 0 ? '#38bdf8' : '#f8fafc'; ctx.fill();
+            ctx.strokeStyle = '#0b1120'; ctx.lineWidth = 1.5; ctx.stroke();
+          });
+          if (state.hoverWorldPt) {
+            const lastPt = state.polyWorldPts[state.polyWorldPts.length - 1];
+            const segUm = Math.hypot(state.hoverWorldPt.x - lastPt.x, state.hoverWorldPt.y - lastPt.y);
+            const vh = worldToViewPx(state.hoverWorldPt.x, state.hoverWorldPt.y);
+            drawFloatingTag(ctx, vh.x + 12, vh.y - 12, `L: ${segUm.toFixed(1)} µm`);
+            if (state.polyWorldPts.length >= 3 && Math.hypot(vh.x - v0.x, vh.y - v0.y) < 16) {
+              ctx.beginPath(); ctx.arc(v0.x, v0.y, 12, 0, Math.PI * 2);
+              ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        if (state.tool === 'lasso' && state.lassoWorldPts.length > 1) {
+          ctx.save();
+          ctx.beginPath();
+          const v0 = worldToViewPx(state.lassoWorldPts[0].x, state.lassoWorldPts[0].y);
+          ctx.moveTo(v0.x, v0.y);
+          for (let i = 1; i < state.lassoWorldPts.length; i++) {
+            const vi = worldToViewPx(state.lassoWorldPts[i].x, state.lassoWorldPts[i].y);
+            ctx.lineTo(vi.x, vi.y);
+          }
+          ctx.closePath();
+          ctx.fillStyle = fillCol; ctx.fill();
+          ctx.strokeStyle = strokeCol; ctx.lineWidth = 2; ctx.setLineDash([5, 3]); ctx.stroke();
+          ctx.restore();
+        }
+
+        // 5. 比例尺 + 游標座標 + 迷你圖
+        drawScaleBar(ctx, w, h, state.fovUm / state.zoom);
+
+        const coordText = state.hoverWorldPt
+          ? `X:${state.hoverWorldPt.x >= 0 ? '+' : ''}${state.hoverWorldPt.x.toFixed(1)} Y:${state.hoverWorldPt.y >= 0 ? '+' : ''}${state.hoverWorldPt.y.toFixed(1)} µm`
+          : `FOV ${state.fovUm} µm @ (${state.originX.toFixed(0)}, ${state.originY.toFixed(0)})`;
+        ctx.save();
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(coordText).width;
+        const bx = w - tw - 22, by = h - 32;
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.85)';
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.85)';
+        ctx.beginPath(); ctx.roundRect(bx, by, tw + 12, 22, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#cbd5e1'; ctx.fillText(coordText, bx + 6, by + 14.5);
+        ctx.restore();
+
+        if (state.zoom > 1.05) {
+          const mmSize = 82, mx = w - mmSize - 10, my = 10;
+          ctx.save();
+          ctx.fillStyle = 'rgba(7, 11, 20, 0.9)';
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(mx - 2, my - 2, mmSize + 4, mmSize + 4);
+          ctx.strokeRect(mx - 2, my - 2, mmSize + 4, mmSize + 4);
+          ctx.drawImage(maskOffscreen, 0, 0, MASK_SIZE, MASK_SIZE, mx, my, mmSize, mmSize);
+          ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 1.8;
+          ctx.strokeRect(mx + (state.panX / MASK_SIZE) * mmSize, my + (state.panY / MASK_SIZE) * mmSize, (viewSize / MASK_SIZE) * mmSize, (viewSize / MASK_SIZE) * mmSize);
+          ctx.restore();
+        }
+      }
+
+      function drawFloatingTag(ctx, x, y, text) {
+        ctx.save();
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(text).width;
+        const tx = Math.min(maskViewCanvas.width - tw - 16, Math.max(8, x));
+        const ty = Math.max(24, Math.min(maskViewCanvas.height - 40, y));
+        ctx.fillStyle = 'rgba(11, 17, 32, 0.92)';
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(tx, ty - 16, tw + 12, 20, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e0f2fe'; ctx.fillText(text, tx + 6, ty - 2);
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 9. 右側 2.5D 晶圓渲染 (ADI / 濕蝕刻 / RIE / Lift-off + 底層對準 + CD 量測尺)
+      // ==========================================
+      function renderWaferViews() {
+        const data = waferImgData.data;
+        const isMicro = state.theme === 'microscope';
+        const isPos = state.prType === 'positive';
+        const stage = state.processStage;
+
+        // 依不同製程決定基板與圖案配色
+        let subR = isMicro ? 36 : 114, subG = isMicro ? 88 : 132, subB = isMicro ? 80 : 154;
+        let fgR = isMicro ? (isPos ? 245 : 232) : (isPos ? 196 : 20);
+        let fgG = isMicro ? (isPos ? 228 : 194) : (isPos ? 42 : 184);
+        let fgB = isMicro ? (isPos ? 88 : 74) : (isPos ? 214 : 166);
+
+        if (stage === 'wet' || stage === 'rie') {
+          subR = 45; subG = 55; subB = 72; // 裸露 Si 基板
+          fgR = 56; fgG = 148; fgB = 136;  // 蝕刻後保留之 SiO2 薄膜
+        } else if (stage === 'liftoff') {
+          subR = 36; subG = 88; subB = 80; // SiO2 基板
+          fgR = 250; fgG = 210; fgB = 62;  // 蒸鍍金 (Au) 電極
+        }
+
+        const isCoat = state.isAnimating && state.animStage === 'coat';
+        const showUV = state.isAnimating && state.animStage === 'expose';
+        const map = (stage === 'adi' || state.isAnimating) ? heightMap : downstreamMap;
+
+        for (let y = 0; y < SIM_SIZE; y++) {
+          const row = y * SIM_SIZE;
+          for (let x = 0; x < SIM_SIZE; x++) {
+            const idx = row + x;
+            const p = idx * 4;
+            const sheen = Math.sin((x + y) * 0.04) * 4;
+            let r = subR + sheen, g = subG + sheen, b = subB + sheen;
+
+            const h = (isCoat || showUV) ? 1.0 : map[idx];
+            if (h > 0.015) {
+              const hx = (x < SIM_SIZE - 1 ? map[idx + 1] : h) - h;
+              const hy = (y < SIM_SIZE - 1 ? map[idx + SIM_SIZE] : h) - h;
+              const shade = (isCoat || showUV) ? 0 : Math.max(-0.32, Math.min(0.32, -(hx + hy) * 1.55));
+              // Lift-off 殘留撕裂警示色 (紅橘色異常金屬邊緣)
+              if (stage === 'liftoff' && h > 0.2 && h < 0.7) {
+                r = 244; g = 63; b = 94;
+              } else {
+                const alpha = Math.pow(h, 0.72) * 0.97;
+                r = r * (1 - alpha) + Math.max(0, Math.min(255, fgR * (1 + shade))) * alpha;
+                g = g * (1 - alpha) + Math.max(0, Math.min(255, fgG * (1 + shade))) * alpha;
+                b = b * (1 - alpha) + Math.max(0, Math.min(255, fgB * (1 + shade))) * alpha;
+              }
+            }
+
+            if (showUV) {
+              const uv = aerialCore[idx] * (0.45 + 0.55 * Math.sin(state.animProgress * Math.PI));
+              r = Math.min(255, r + 130 * uv);
+              g = Math.min(255, g + 75 * uv);
+              b = Math.min(255, b + 255 * uv);
+            }
+
+            data[p] = r; data[p + 1] = g; data[p + 2] = b; data[p + 3] = 255;
+          }
+        }
+        waferOffCtx.putImageData(waferImgData, 0, 0);
+
+        const w = waferCanvas.width, h = waferCanvas.height;
+        waferCtx.clearRect(0, 0, w, h);
+        waferCtx.drawImage(waferOffscreen, 0, 0, w, h);
+
+        // 雙層對準底層樣品圖層 (2D 材料薄片 + '+' 對準記號)
+        if (state.overlayOn) {
+          drawOverlaySubstrate(waferCtx, w, h);
+        }
+
+        // 光罩輪廓參考線
+        if (state.showMaskOutline) {
+          const scale = w / SIM_SIZE;
+          waferCtx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+          for (let y = 1; y < SIM_SIZE - 1; y++) {
+            const row = y * SIM_SIZE;
+            for (let x = 1; x < SIM_SIZE - 1; x++) {
+              const c = simMask[row + x] > 0.5;
+              if (c !== (simMask[row + x + 1] > 0.5) || c !== (simMask[row + SIM_SIZE + x] > 0.5)) {
+                if (((x + y) & 3) < 2) waferCtx.fillRect(x * scale, y * scale, 1.5, 1.5);
+              }
+            }
+          }
+        }
+
+        // 紅色剖面掃描線
+        const sy = (state.sliceY / SIM_SIZE) * h;
+        waferCtx.save();
+        waferCtx.strokeStyle = '#f43f5e';
+        waferCtx.lineWidth = 1.8;
+        waferCtx.setLineDash([6, 4]);
+        waferCtx.beginPath(); waferCtx.moveTo(0, sy); waferCtx.lineTo(w, sy); waferCtx.stroke();
+        waferCtx.setLineDash([]);
+        waferCtx.fillStyle = '#f43f5e';
+        waferCtx.beginPath(); waferCtx.moveTo(0, sy - 5); waferCtx.lineTo(8, sy); waferCtx.lineTo(0, sy + 5); waferCtx.fill();
+        waferCtx.beginPath(); waferCtx.moveTo(w, sy - 5); waferCtx.lineTo(w - 8, sy); waferCtx.lineTo(w, sy + 5); waferCtx.fill();
+        waferCtx.restore();
+
+        // CD 量測尺線段
+        if (state.cdLine) {
+          const s = w / SIM_SIZE, L = cdLineToSim();
+          const x1 = L.x1 * s, y1 = L.y1 * s, x2 = L.x2 * s, y2 = L.y2 * s;
+          waferCtx.save();
+          waferCtx.strokeStyle = '#38bdf8';
+          waferCtx.lineWidth = 2.2;
+          waferCtx.beginPath(); waferCtx.moveTo(x1, y1); waferCtx.lineTo(x2, y2); waferCtx.stroke();
+          [ [x1, y1], [x2, y2] ].forEach(([px, py]) => {
+            waferCtx.beginPath(); waferCtx.arc(px, py, 4.5, 0, Math.PI * 2);
+            waferCtx.fillStyle = '#38bdf8'; waferCtx.fill();
+            waferCtx.strokeStyle = '#070c17'; waferCtx.lineWidth = 1.5; waferCtx.stroke();
+          });
+          waferCtx.restore();
+        }
+
+        drawScaleBar(waferCtx, w, h, state.fovUm);
+
+        if (state.isFullscreen && !state.pipCollapsed) {
+          pipWaferCtx.clearRect(0, 0, pipWaferCanvas.width, pipWaferCanvas.height);
+          pipWaferCtx.drawImage(waferOffscreen, 0, 0, pipWaferCanvas.width, pipWaferCanvas.height);
+          drawScaleBar(pipWaferCtx, pipWaferCanvas.width, pipWaferCanvas.height, state.fovUm);
+        }
+      }
+
+      // 繪製底層 2D 材料薄片與 '+' 對準記號
+      function drawOverlaySubstrate(ctx, w, h) {
+        const pxPerUm = w / state.fovUm;
+        const cx = w / 2 - state.originX * pxPerUm, cy = h / 2 - state.originY * pxPerUm;
+        ctx.save();
+        // 中央二維材料薄片 (如 MoS2 / 石墨烯)
+        ctx.fillStyle = 'rgba(99, 102, 241, 0.35)';
+        ctx.strokeStyle = 'rgba(165, 180, 252, 0.9)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        const flake = [[-7, -5], [5, -7], [8, 2], [3, 7], [-6, 5]];
+        flake.forEach(([fx, fy], i) => {
+          const px = cx + fx * pxPerUm, py = cy + fy * pxPerUm;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 目標 '+' 對準十字記號 (底層固定於左下 (-20, +20) µm 與中心)
+        const markX = cx - 18 * pxPerUm, markY = cy + 18 * pxPerUm;
+        const arm = Math.max(7, 4 * pxPerUm);
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(markX - arm, markY); ctx.lineTo(markX + arm, markY);
+        ctx.moveTo(markX, markY - arm); ctx.lineTo(markX, markY + arm);
+        ctx.stroke();
+
+        // 光罩側 '+' 偏移記號 (顯示目前位移)
+        // 與 syncSimulationFromMask 一致：先繞中心旋轉 θ，再平移 (ΔX, ΔY)
+        const rotRad = state.overlayRot * Math.PI / 180, rc = Math.cos(rotRad), rs = Math.sin(rotRad);
+        const mShiftX = cx + (-18 * rc - 18 * rs + state.overlayX) * pxPerUm;
+        const mShiftY = cy + (-18 * rs + 18 * rc + state.overlayY) * pxPerUm;
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([3, 2]);
+        ctx.beginPath();
+        ctx.moveTo(mShiftX - arm * rc, mShiftY - arm * rs); ctx.lineTo(mShiftX + arm * rc, mShiftY + arm * rs);
+        ctx.moveTo(mShiftX + arm * rs, mShiftY - arm * rc); ctx.lineTo(mShiftX - arm * rs, mShiftY + arm * rc);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 10. 即時剖面圖 (駐波效應 + 顯影溫度斜率 + 濕蝕刻底切 + RIE + Lift-off)
+      // ==========================================
+      function renderProfileCanvas() {
+        const w = profileCanvas.width, h = profileCanvas.height;
+        const ctx = profileCtx;
+        const scaleX = w / SIM_SIZE;
+        const row = state.sliceY * SIM_SIZE;
+        const stage = state.processStage;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, w, h);
+
+        const siY = h - 18, filmH = 16, surfaceY = siY - filmH, prMaxH = 54, maskY = 12;
+
+        // 1. 底部 Si 基板
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, siY, w, h - siY);
+
+        // 2. 中間薄膜層 (SiO2) — 濕蝕刻/RIE 會蝕刻此層
+        if (stage === 'wet' || stage === 'rie') {
+          ctx.fillStyle = '#2d7a70';
+          for (let x = 0; x < SIM_SIZE; x++) {
+            if (downstreamMap[row + x] > 0.5) {
+              ctx.fillRect(x * scaleX, surfaceY, Math.ceil(scaleX), filmH);
+            }
+          }
+          // 濕蝕刻時標示底切空間
+          ctx.fillStyle = '#99f6e4';
+          ctx.font = '600 9.5px "Noto Sans TC", sans-serif';
+          ctx.fillText(stage === 'wet' ? 'SiO₂ (等向性底切 Undercut)' : 'SiO₂ (RIE 非等向性垂直蝕刻)', 8, surfaceY + 11);
+        } else {
+          ctx.fillStyle = state.theme === 'microscope' ? '#245850' : '#475569';
+          ctx.fillRect(0, surfaceY, w, filmH);
+          ctx.fillStyle = '#99f6e4';
+          ctx.font = '600 9.5px "Noto Sans TC", sans-serif';
+          ctx.fillText('SiO₂ 氧化層', 8, surfaceY + 11);
+        }
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '600 9.5px Inter, "Noto Sans TC", sans-serif';
+        ctx.fillText('Si 基板', 8, h - 5);
+
+        // 3. 頂部光罩條
+        for (let x = 0; x < SIM_SIZE; x++) {
+          const isOpaque = simMask[row + x] < 0.5;
+          ctx.fillStyle = isOpaque ? '#1e293b' : 'rgba(203, 213, 225, 0.25)';
+          ctx.fillRect(x * scaleX, isOpaque ? maskY : maskY + 2, Math.ceil(scaleX), isOpaque ? 6 : 3);
+        }
+
+        if (state.isAnimating && state.animStage === 'expose') {
+          const pulse = 0.35 + 0.35 * Math.sin(state.animProgress * Math.PI);
+          for (let x = 0; x < SIM_SIZE; x += 2) {
+            const I = aerialCore[row + x];
+            if (I > 0.05) {
+              ctx.fillStyle = `rgba(167, 139, 250, ${I * pulse})`;
+              ctx.fillRect(x * scaleX, maskY + 6, scaleX * 2, surfaceY - (maskY + 6));
+            }
+          }
+        }
+
+        // 4. Lift-off 模式：繪製蒸鍍後的金屬電極層
+        if (stage === 'liftoff' && !state.isAnimating) {
+          const metalH = 18;
+          for (let x = 0; x < SIM_SIZE; x++) {
+            const v = downstreamMap[row + x];
+            if (v > 0.7) {
+              ctx.fillStyle = '#fad23e';
+              ctx.fillRect(x * scaleX, surfaceY - metalH, Math.ceil(scaleX), metalH);
+            } else if (v > 0.2) {
+              // 剝離失敗殘留/撕裂毛邊
+              ctx.fillStyle = '#fb7185';
+              ctx.fillRect(x * scaleX, surfaceY - metalH * 1.4, Math.ceil(scaleX), metalH * 1.4);
+            }
+          }
+          ctx.fillStyle = state.liftoffIssue ? '#fda4af' : '#fde047';
+          ctx.font = '700 10px "Noto Sans TC", sans-serif';
+          const pt = state.pattern;
+          const cap = pt.resistLost ? '⚠️ Lift-off 異常：光阻已流失，金屬整片附著'
+            : (pt.blocked && !state.liftoffIssue) ? '⚠️ Lift-off 異常：開口被封閉，沒有留下金屬'
+            : state.liftoffIssue ? '⚠️ Lift-off 異常：底膠殘留/側壁過斜導致金屬撕裂'
+            : (pt.lostOpen || pt.lostResist) ? '⚠️ Lift-off 完成，但部分圖形遺失或相連'
+            : '✨ 金屬 Lift-off 完成 (Au 電極)';
+          ctx.fillText(cap, w - 265, surfaceY - metalH - 8);
+          return;
+        }
+
+        // 5. 光阻層剖面 (含駐波波浪側壁：當 PEB 關閉時)
+        const isPos = state.prType === 'positive';
+        const isCoatOrExpose = state.isAnimating && (state.animStage === 'coat' || state.animStage === 'expose');
+        const showSW = !state.pebOn && !isCoatOrExpose && stage === 'adi';
+        // 駐波週期與波長 λ 成正比
+        const swFreq = (365 / state.wavelengthNm) * 0.55;
+
+        ctx.beginPath();
+        ctx.moveTo(0, surfaceY);
+        for (let x = 0; x < SIM_SIZE; x++) {
+          const prH = isCoatOrExpose ? 1.0 : heightMap[row + x];
+          let offsetX = 0;
+          if (!isCoatOrExpose && prH > 0.04 && prH < 0.92) {
+            const grad = (x < SIM_SIZE - 1 ? heightMap[row + x + 1] : prH) - (x > 0 ? heightMap[row + x - 1] : prH);
+            if (!isPos) offsetX -= grad * 2.4;
+            // 駐波效應：沿光阻深度產生正弦波紋側壁
+            if (showSW) {
+              offsetX += Math.sin(prH * prMaxH * swFreq) * 2.6 * Math.sign(grad || 1);
+            }
+          }
+          ctx.lineTo(x * scaleX + offsetX, surfaceY - prH * prMaxH);
+        }
+        ctx.lineTo(w, surfaceY);
+        ctx.closePath();
+
+        const prGrad = ctx.createLinearGradient(0, surfaceY - prMaxH, 0, surfaceY);
+        if (stage === 'wet' || stage === 'rie') {
+          prGrad.addColorStop(0, 'rgba(192, 132, 252, 0.55)');
+          prGrad.addColorStop(1, 'rgba(126, 34, 206, 0.55)');
+        } else if (state.theme === 'microscope') {
+          prGrad.addColorStop(0, 'rgba(250, 238, 102, 0.95)');
+          prGrad.addColorStop(1, 'rgba(202, 178, 45, 0.95)');
+        } else if (isPos) {
+          prGrad.addColorStop(0, 'rgba(217, 70, 239, 0.95)');
+          prGrad.addColorStop(1, 'rgba(134, 25, 143, 0.95)');
+        } else {
+          prGrad.addColorStop(0, 'rgba(45, 212, 191, 0.95)');
+          prGrad.addColorStop(1, 'rgba(15, 118, 110, 0.95)');
+        }
+        ctx.fillStyle = prGrad; ctx.fill();
+        ctx.strokeStyle = showSW ? '#38bdf8' : (state.theme === 'microscope' ? '#fef08a' : (isPos ? '#f5d0fe' : '#99f6e4'));
+        ctx.lineWidth = 1.4; ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        const swLabel = showSW ? `駐波效應 ON (λ/2n)` : (isPos ? 'PEB 平滑側壁' : '負光阻 Undercut');
+        ctx.fillText(swLabel, w - 138, surfaceY - prMaxH - 4);
+      }
+
+      // ==========================================
+      // 11. 2D 製程窗口與診斷系統
+      // ==========================================
+      function renderProcessWindow() {
+        const w = windowCanvas.width, h = windowCanvas.height;
+        const ctx = windowCtx;
+        const padL = 32, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR, plotH = h - padT - padB;
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i++) {
+          const gx = padL + (plotW * i) / 4;
+          const gy = padT + (plotH * i) / 4;
+          ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + plotH); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
+        }
+
+        const mapX = (d) => padL + ((d - 20) / 200) * plotW;
+        const mapY = (t) => padT + plotH - ((t - 10) / 110) * plotH;
+
+        const wx1 = mapX(90), wx2 = mapX(130);
+        const wy1 = mapY(75), wy2 = mapY(45);
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.24)';
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.9)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(wx1, wy1, wx2 - wx1, wy2 - wy1, 5); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = '700 9px Inter, sans-serif';
+        ctx.fillText('Optimal', wx1 + 3, wy1 + 12);
+
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+        ctx.font = '9px "Noto Sans TC", sans-serif';
+        ctx.fillText('欠曝', padL + 4, padT + plotH / 2);
+        ctx.fillText('過曝', padL + plotW - 24, padT + plotH / 2);
+        ctx.fillText('過顯', mapX(110) - 9, padT + 10);
+        ctx.fillText('欠顯', mapX(110) - 9, padT + plotH - 4);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '9px "JetBrains Mono", monospace';
+        ctx.fillText('Dose (mJ/cm²)', padL + plotW / 2 - 34, h - 5);
+        ctx.fillText('120s', 3, padT + 8);
+        ctx.fillText('10s', 8, padT + plotH);
+        ctx.fillText('t_eff', 3, padT + plotH / 2 - 12);
+
+        const tEffPlot = Math.max(10, Math.min(120, state.devTime * Math.exp((state.devTemp - 23) * 0.055)));
+        const cx = mapX(state.dose), cy = mapY(tEffPlot);
+        ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.35)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#f43f5e'; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+
+      function updateDiagnostics() {
+        updateDiagnosticsCore();
+        fsPipBadge.textContent = diagBadge.textContent.replace(/^[^\s]+\s/, '');
+        fsPipBadge.className = diagBadge.className.replace('px-2', 'px-1.5').replace('text-[10px]', 'text-[9px]');
+      }
+      function updateDiagnosticsCore() {
+        const D = state.dose;
+        const tEff = state.devTime * Math.exp((state.devTemp - 23) * 0.055);
+        const isPos = state.prType === 'positive';
+        let maxH = 0;
+        for (let i = 0; i < heightMap.length; i++) if (heightMap[i] > maxH) maxH = heightMap[i];
+        const thickPct = Math.round(maxH * 100);
+        const angle = isPos
+          ? Math.max(64, Math.min(89, Math.round(87 - Math.abs(D - 110) * 0.08 - Math.max(0, 45 - tEff) * 0.25 - Math.abs(state.devTemp - 23) * 0.5)))
+          : Math.max(92, Math.min(105, Math.round(95 + Math.max(0, tEff - 60) * 0.12)));
+
+        diagMetrics.textContent = `${thickPct}% · ${angle}°`;
+
+        const setDiag = (cls, badge, text) => {
+          diagBadge.textContent = badge;
+          diagBadge.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${cls}`;
+          diagText.textContent = text;
+        };
+        const ROSE = 'bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        const AMBER = 'bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        const EMERALD = 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        const SKY = 'bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        const pt = state.pattern;
+        const offWindow = D < 90 || D > 130 || tEff < 45 || tEff > 75;
+        const upstreamNote = offWindow ? ' 注意：前段曝光/顯影已偏離最佳窗口，線寬偏差會一併轉移。' : '';
+
+        if (state.processStage === 'liftoff') {
+          if (pt.resistLost) {
+            setDiag(ROSE, '⚠️ Lift-off 失敗', '光阻在顯影時已大量流失，金屬直接附著在整片基板上，無法剝離出圖形。請先修正曝光劑量或顯影條件。');
+          } else if (state.liftoffIssue) {
+            setDiag(ROSE, '⚠️ Lift-off 失敗', isPos
+              ? '開口區有顯影底膠殘留 (Scum) 或側壁過斜，金屬蒸鍍後剝離易發生撕裂 (Tearing) 或橋接短路。'
+              : '開口區仍有光阻殘留，金屬無法接觸基板，剝離時會一起脫落。');
+          } else if (pt.blocked) {
+            setDiag(ROSE, '⚠️ Lift-off 失敗', '開口幾乎全被光阻封閉，金屬都落在光阻上，剝離後不會留下圖形。');
+          } else if (pt.lostOpen > 0) {
+            setDiag(AMBER, '⚠️ 部分圖形遺失', `有 ${pt.lostOpen} 處細小開口被光阻封閉${!isPos && state.swellingOn ? ' (負光阻膨脹)' : ''}，該處沒有金屬；其餘開口剝離正常。`);
+          } else if (pt.lostResist > 0) {
+            setDiag(AMBER, '⚠️ 金屬相連', `有 ${pt.lostResist} 處細小光阻已消失，原本應分開的金屬連在一起。`);
+          } else {
+            setDiag(EMERALD, '✨ Lift-off 成功', '開口區乾淨無底膠，金屬僅沉積於開口並完整剝離，電極邊緣平整。' + upstreamNote);
+          }
+          return;
+        }
+        if (state.processStage === 'wet' || state.processStage === 'rie') {
+          const wet = state.processStage === 'wet';
+          if (pt.resistLost) {
+            setDiag(ROSE, '⚠️ 光阻保護不足', '光阻在顯影時已大量流失，薄膜失去保護而被整片蝕刻。請先修正曝光劑量或顯影條件。');
+          } else if (pt.blocked) {
+            setDiag(ROSE, '⚠️ 蝕刻受阻', '開口區仍被光阻覆蓋，蝕刻無法到達薄膜，圖案沒有轉移。請先增加曝光劑量或顯影時間。');
+          } else if (pt.lostResist > 0) {
+            setDiag(AMBER, '⚠️ 細線消失', wet
+              ? `有 ${pt.lostResist} 處細線被兩側底切蝕穿 (每側約 ${WET_UNDERCUT_UM} µm)。細小特徵建議改用 RIE 乾蝕刻。`
+              : `有 ${pt.lostResist} 處細線在光阻階段就已消失，薄膜也跟著被蝕刻掉。`);
+          } else if (pt.lostOpen > 0) {
+            setDiag(AMBER, '⚠️ 部分開口封閉', `有 ${pt.lostOpen} 處細小開口被光阻封閉，該處薄膜沒有被蝕刻。`);
+          } else if (wet) {
+            setDiag(AMBER, '🧪 濕蝕刻底切', `等向性化學濕蝕刻會向光阻下方橫向底切 (Undercut，每側約 ${WET_UNDERCUT_UM} µm)，造成明顯 CD Loss，特徵 < 3 µm 時建議改用 RIE 乾蝕刻。` + upstreamNote);
+          } else {
+            setDiag(SKY, '⚡ RIE 垂直轉移', '離子輔助乾蝕刻 (RIE) 具備優良非等向性，可將光阻圖案近乎零偏差垂直轉移至底層薄膜。' + upstreamNote);
+          }
+          return;
+        }
+
+        const isUnderExp = D < 90, isOverExp = D > 130, isUnderDev = tEff < 45, isOverDev = tEff > 75;
+        if (!isUnderExp && !isOverExp && !isUnderDev && !isOverDev) {
+          diagBadge.textContent = '✅ 最佳窗口';
+          diagBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          fsPipBadge.textContent = '最佳';
+          fsPipBadge.className = 'px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          diagText.textContent = isPos
+            ? `最佳窗口內 (${WL_INFO[state.wavelengthNm].name})，正光阻圖案清晰銳利。${!state.pebOn ? '注意：關閉 PEB 導致側壁出現駐波條紋。' : ''}`
+            : `最佳窗口內，負光阻交聯硬化完成。${state.swellingOn ? '注意：溶劑膨脹效應使細小間隙 (< 3 µm) 解析度下降。' : ''}`;
+          return;
+        }
+
+        const msgs = [];
+        let shortTag = '';
+        if (isOverExp) {
+          shortTag = isPos ? '🔥 過曝斷線' : '🔥 過曝橋接';
+          msgs.push(isPos ? '【過曝】線寬縮減、細引線斷裂與轉角圓化。' : '【過曝】圖案向外膨脹並引發縫隙橋接。');
+        } else if (isUnderExp) {
+          shortTag = isPos ? '🌑 欠曝橋接' : '🌑 欠曝剝落';
+          msgs.push(isPos ? '【欠曝】微細間隙沾黏橋接並伴隨底膠殘留。' : '【欠曝】交聯不足，顯影時局部剝落。');
+        }
+        if (isOverDev) {
+          if (!shortTag) shortTag = '🧪 顯影過度';
+          msgs.push(`【過顯/高溫 ${state.devTemp}°C】整體膜厚減薄 (Top Loss) 與 CD Loss。`);
+        } else if (isUnderDev) {
+          if (!shortTag) shortTag = '⏳ 顯影不足';
+          msgs.push(`【欠顯/低溫 ${state.devTemp}°C】殘留底膠 (Scum) 與 CD Gain，側壁變斜。`);
+        }
+
+        const isSevere = isOverExp || isOverDev;
+        const badgeCls = isSevere
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        diagBadge.textContent = shortTag;
+        diagBadge.className = badgeCls;
+        fsPipBadge.textContent = shortTag.replace(/^[^\s]+\s/, '');
+        fsPipBadge.className = badgeCls.replace('px-2', 'px-1.5').replace('text-[10px]', 'text-[9px]');
+        diagText.textContent = msgs.join(' ');
+      }
+
+      // ==========================================
+      // 12. CD 線寬量測尺演算法 (Metrology)
+      // ==========================================
+      function simToWorld(p) {
+        return { x: (p.x / SIM_SIZE - 0.5) * state.fovUm + state.originX, y: (p.y / SIM_SIZE - 0.5) * state.fovUm + state.originY };
+      }
+      function cdLineToSim() {
+        const k = SIM_SIZE / state.fovUm, L = state.cdLine;
+        return { x1: (L.x1 - state.originX) * k + SIM_SIZE / 2, y1: (L.y1 - state.originY) * k + SIM_SIZE / 2,
+                 x2: (L.x2 - state.originX) * k + SIM_SIZE / 2, y2: (L.y2 - state.originY) * k + SIM_SIZE / 2 };
+      }
+      function sampleBilinear(map, x, y) {
+        const fx = Math.max(0, Math.min(SIM_SIZE - 1, x - 0.5)), fy = Math.max(0, Math.min(SIM_SIZE - 1, y - 0.5));
+        const x0 = Math.min(SIM_SIZE - 2, Math.floor(fx)), y0 = Math.min(SIM_SIZE - 2, Math.floor(fy));
+        const u = fx - x0, v = fy - y0, i = y0 * SIM_SIZE + x0;
+        return (map[i] * (1 - u) + map[i + 1] * u) * (1 - v) + (map[i + SIM_SIZE] * (1 - u) + map[i + SIM_SIZE + 1] * u) * v;
+      }
+      function updateCdMeasurement() {
+        if (!state.cdLine) {
+          cdResultCard.classList.add('hidden');
+          return;
+        }
+        const { x1, y1, x2, y2 } = cdLineToSim();
+        const distPx = Math.hypot(x2 - x1, y2 - y1);
+        const outside = [x1, y1, x2, y2].some(q => q < -0.5 || q > SIM_SIZE + 0.5);
+        if (outside || distPx < 3) {
+          cdResultCard.classList.remove('hidden');
+          cdDesignVal.textContent = cdActualVal.textContent = cdVarVal.textContent = '--';
+          cdPassBadge.textContent = outside ? '量測尺超出視野' : '線段太短';
+          cdPassBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-slate-300';
+          return;
+        }
+
+        const samples = Math.max(40, Math.round(distPx * 3));
+        const totalUm = (distPx / SIM_SIZE) * state.fovUm;
+        const map = state.processStage === 'adi' ? heightMap : downstreamMap;
+        const isPos = state.prType === 'positive';
+
+        let designCount = 0;
+        let actualCount = 0;
+        for (let i = 0; i <= samples; i++) {
+          const t = i / samples;
+          const px = x1 + (x2 - x1) * t, py = y1 + (y2 - y1) * t;
+
+          // 設計線寬：正光阻對應遮光區 (<0.5)，負光阻對應透光區 (>0.5)；Lift-off 相反
+          const clear = sampleBilinear(simMask, px, py) > 0.5;
+          const inDesign = (state.processStage === 'liftoff') === isPos ? clear : !clear;
+          if (inDesign) designCount++;
+          if (sampleBilinear(map, px, py) > 0.45) actualCount++;
+        }
+
+        const designUm = (designCount / (samples + 1)) * totalUm;
+        const actualUm = (actualCount / (samples + 1)) * totalUm;
+
+        cdResultCard.classList.remove('hidden');
+        cdDesignVal.textContent = `${designUm.toFixed(2)} µm`;
+        cdActualVal.textContent = `${actualUm.toFixed(2)} µm`;
+
+        if (designUm < 0.1) {
+          cdVarVal.textContent = 'N/A';
+          cdPassBadge.textContent = '請跨過圖案';
+          cdPassBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-slate-300';
+          return;
+        }
+
+        const varPct = ((actualUm - designUm) / designUm) * 100;
+        const sign = varPct >= 0 ? '+' : '';
+        const tag = varPct < -2 ? 'Loss' : (varPct > 2 ? 'Gain' : '');
+        cdVarVal.textContent = `${sign}${varPct.toFixed(1)}% ${tag}`;
+        const pass = Math.abs(varPct) <= 10.0;
+        cdPassBadge.textContent = pass ? 'PASS (<10%)' : 'FAIL (>10%)';
+        cdPassBadge.className = pass
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      }
+
+      // ==========================================
+      // 13. 光罩互動與繪圖事件
+      // ==========================================
+      function cancelActivePath() {
+        state.polyWorldPts = [];
+        state.lassoWorldPts = [];
+        state.rectStartWorld = null;
+        state.activeStrokeCmd = null;
+        state.isDrawing = false;
+        renderMaskView();
+      }
+      function commitPolygon() {
+        if (state.polyWorldPts.length < 3) { cancelActivePath(); return; }
+        const pts = state.polyWorldPts.map(p => ({ x: p.x, y: p.y }));
+        cancelActivePath();
+        pushCommand({ type: 'poly', pts, pol: state.polarity });
+      }
+
+      maskViewCanvas.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        if (state.polyWorldPts.length > 0) cancelActivePath();
+      });
+      maskViewCanvas.addEventListener('dblclick', (e) => {
+        if (state.tool === 'polygon' && state.polyWorldPts.length >= 3) {
+          e.preventDefault(); commitPolygon();
+        }
+      });
+      maskViewCanvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const m = screenToMaskPx(e.clientX, e.clientY);
+        setZoomAround(state.zoom * (e.deltaY < 0 ? 1.18 : 1 / 1.18), m.x, m.y);
+      }, { passive: false });
+
+      maskViewCanvas.addEventListener('pointerdown', (e) => {
+        if (e.button === 2) { cancelActivePath(); return; }
+        stopAnimation();
+        if (e.button === 1 || state.spacePressed || state.tool === 'pan') {
+          maskViewCanvas.setPointerCapture(e.pointerId);
+          state.isPanning = true;
+          state.panStartScreen = { x: e.clientX, y: e.clientY };
+          state.panStartOffset = { x: state.panX, y: state.panY };
+          maskViewCanvas.style.cursor = 'grabbing';
+          return;
+        }
+        const wpt = screenToWorldUm(e.clientX, e.clientY);
+        state.hoverWorldPt = wpt;
+
+        if (state.tool === 'polygon') {
+          if (state.polyWorldPts.length >= 3) {
+            const v0 = worldToViewPx(state.polyWorldPts[0].x, state.polyWorldPts[0].y);
+            const vh = worldToViewPx(wpt.x, wpt.y);
+            if (Math.hypot(vh.x - v0.x, vh.y - v0.y) < 16) { commitPolygon(); return; }
+          }
+          state.polyWorldPts.push(wpt);
+          renderMaskView();
+          return;
+        }
+
+        maskViewCanvas.setPointerCapture(e.pointerId);
+        state.isDrawing = true;
+        if (state.tool === 'lasso') {
+          state.lassoWorldPts = [wpt]; renderMaskView();
+        } else if (state.tool === 'rect') {
+          state.rectStartWorld = wpt; renderMaskView();
+        } else {
+          const pol = state.tool === 'eraser' ? 0 : state.polarity;
+          const cmd = { type: 'stroke', pts: [wpt], widthUm: state.brushWidthUm, pol };
+          state.activeStrokeCmd = cmd;
+          state.commands.push(cmd);
+          state.redoStack = [];
+          updateHistoryButtons();
+          markCustomPattern();
+          rasterizeCommandsToMask();
+        }
+      });
+
+      maskViewCanvas.addEventListener('pointermove', (e) => {
+        if (state.isPanning) {
+          const rect = maskViewCanvas.getBoundingClientRect();
+          const viewSize = MASK_SIZE / state.zoom;
+          const dX = -((e.clientX - state.panStartScreen.x) / rect.width) * viewSize;
+          const dY = -((e.clientY - state.panStartScreen.y) / rect.height) * viewSize;
+          state.panStartScreen = { x: e.clientX, y: e.clientY };
+          const maxPan = Math.max(0, MASK_SIZE - viewSize);
+          const nx = state.panX + dX, ny = state.panY + dY;
+          const cx = Math.max(0, Math.min(maxPan, nx)), cy = Math.max(0, Math.min(maxPan, ny));
+          const umPerPx = state.fovUm / MASK_SIZE;
+          const spilled = (nx !== cx) || (ny !== cy);
+          state.originX += (nx - cx) * umPerPx;   // 超出目前視窗的位移 → 世界視窗跟著移動
+          state.originY += (ny - cy) * umPerPx;
+          state.panX = cx; state.panY = cy;
+          if (spilled) scheduleRasterize(); else renderMaskView();
+          return;
+        }
+        const wpt = screenToWorldUm(e.clientX, e.clientY);
+        state.hoverWorldPt = wpt;
+        if (!state.isDrawing) { renderMaskView(); return; }
+
+        if (state.tool === 'lasso') {
+          const last = state.lassoWorldPts[state.lassoWorldPts.length - 1];
+          if (!last || Math.hypot(wpt.x - last.x, wpt.y - last.y) > (state.fovUm / state.zoom) * 0.006) {
+            state.lassoWorldPts.push(wpt); renderMaskView();
+          }
+        } else if (state.tool === 'rect') {
+          renderMaskView();
+        } else if ((state.tool === 'brush' || state.tool === 'eraser') && state.activeStrokeCmd) {
+          const pts = state.activeStrokeCmd.pts;
+          const last = pts[pts.length - 1];
+          if (!last || Math.hypot(wpt.x - last.x, wpt.y - last.y) > (state.fovUm / state.zoom) * 0.004) {
+            pts.push(wpt); scheduleRasterize();
+          }
+        }
+      });
+
+      maskViewCanvas.addEventListener('pointerup', (e) => {
+        if (state.isPanning) {
+          state.isPanning = false;
+          maskViewCanvas.style.cursor = state.tool === 'pan' ? 'grab' : 'crosshair';
+          return;
+        }
+        if (!state.isDrawing) return;
+        state.isDrawing = false;
+
+        if (state.tool === 'lasso' && state.lassoWorldPts.length >= 3) {
+          const pts = state.lassoWorldPts.map(p => ({ x: p.x, y: p.y }));
+          state.lassoWorldPts = [];
+          pushCommand({ type: 'poly', pts, pol: state.polarity });
+        } else if (state.tool === 'rect' && state.rectStartWorld) {
+          const wpt = screenToWorldUm(e.clientX, e.clientY);
+          const x = Math.min(state.rectStartWorld.x, wpt.x);
+          const y = Math.min(state.rectStartWorld.y, wpt.y);
+          const w = Math.abs(wpt.x - state.rectStartWorld.x);
+          const h = Math.abs(wpt.y - state.rectStartWorld.y);
+          state.rectStartWorld = null;
+          if (w > 0.05 && h > 0.05) pushCommand({ type: 'rect', x, y, w, h, pol: state.polarity });
+          else renderMaskView();
+        } else {
+          state.activeStrokeCmd = null;
+          rasterizeCommandsToMask(); // 筆畫結束時確保以最終資料完整重算
+        }
+      });
+
+      maskViewCanvas.addEventListener('pointercancel', () => {
+        state.isPanning = false;
+        if (state.isDrawing) {
+          state.isDrawing = false; state.rectStartWorld = null; state.lassoWorldPts = []; state.activeStrokeCmd = null;
+          rasterizeCommandsToMask();
+        }
+      });
+      maskViewCanvas.addEventListener('pointerleave', () => {
+        state.hoverWorldPt = null;
+        if (!state.isDrawing && !state.isPanning) renderMaskView();
+      });
+
+      // ==========================================
+      // 14. 晶圓互動 (剖面線拖曳 / CD 量測尺拖曳) & 製程窗口拖曳
+      // ==========================================
+      function updateSliceLabel() {
+        const yUm = (state.sliceY / SIM_SIZE - 0.5) * state.fovUm + state.originY;
+        sliceLabel.textContent = `Y = ${yUm >= 0 ? '+' : ''}${yUm.toFixed(1)} µm`;
+      }
+
+      let draggingSlice = false;
+      function getWaferSimPt(e) {
+        const rect = waferCanvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(SIM_SIZE - 1, ((e.clientX - rect.left) / rect.width) * SIM_SIZE)),
+          y: Math.max(0, Math.min(SIM_SIZE - 1, ((e.clientY - rect.top) / rect.height) * SIM_SIZE))
+        };
+      }
+
+      waferCanvas.addEventListener('pointerdown', (e) => {
+        waferCanvas.setPointerCapture(e.pointerId);
+        const pt = getWaferSimPt(e);
+        if (state.cdRulerMode) {
+          state.draggingCd = true;
+          const wp = simToWorld(pt);
+          state.cdLine = { x1: wp.x, y1: wp.y, x2: wp.x, y2: wp.y };
+          btnCdClear.classList.remove('hidden');
+          renderWaferViews();
+        } else {
+          draggingSlice = true;
+          state.sliceY = Math.round(pt.y);
+          updateSliceLabel();
+          renderWaferViews();
+          renderProfileCanvas();
+        }
+      });
+      waferCanvas.addEventListener('pointermove', (e) => {
+        const pt = getWaferSimPt(e);
+        if (state.draggingCd && state.cdLine) {
+          const wp = simToWorld(pt);
+          state.cdLine.x2 = wp.x; state.cdLine.y2 = wp.y;
+          renderWaferViews();
+          updateCdMeasurement();
+        } else if (draggingSlice) {
+          state.sliceY = Math.round(pt.y);
+          updateSliceLabel();
+          renderWaferViews();
+          renderProfileCanvas();
+        }
+      });
+      waferCanvas.addEventListener('pointerup', () => {
+        draggingSlice = false;
+        state.draggingCd = false;
+      });
+      waferCanvas.addEventListener('pointercancel', () => { draggingSlice = false; state.draggingCd = false; });
+
+      let draggingWindow = false;
+      function setParamsFromWindow(e) {
+        stopAnimation();
+        const rect = windowCanvas.getBoundingClientRect();
+        const px = (e.clientX - rect.left) * (windowCanvas.width / rect.width);
+        const py = (e.clientY - rect.top) * (windowCanvas.height / rect.height);
+        const padL = 32, padR = 10, padT = 12, padB = 22;
+        const nx = Math.max(0, Math.min(1, (px - padL) / (windowCanvas.width - padL - padR)));
+        const ny = Math.max(0, Math.min(1, 1 - (py - padT) / (windowCanvas.height - padT - padB)));
+        const tf = Math.exp((state.devTemp - 23) * 0.055);
+        const timeFromEff = Math.max(10, Math.min(120, Math.round((10 + ny * 110) / tf)));
+        setProcessParams(Math.round(20 + nx * 200), timeFromEff, state.devTemp, null);
+      }
+      windowCanvas.addEventListener('pointerdown', (e) => {
+        windowCanvas.setPointerCapture(e.pointerId); draggingWindow = true; setParamsFromWindow(e);
+      });
+      windowCanvas.addEventListener('pointermove', (e) => { if (draggingWindow) setParamsFromWindow(e); });
+      windowCanvas.addEventListener('pointerup', () => { draggingWindow = false; });
+      windowCanvas.addEventListener('pointercancel', () => { draggingWindow = false; });
+
+      // ==========================================
+      // 15. 全站 UI 控制綁定
+      // ==========================================
+      function updateZoomReadout() {
+        document.querySelectorAll('.zoom-readout').forEach(el => el.textContent = `${state.zoom.toFixed(1)}x`);
+      }
+      function updateBrushReadout() {
+        document.querySelectorAll('.brush-readout').forEach(el => el.textContent = `${state.brushWidthUm.toFixed(1)} µm`);
+        document.querySelectorAll('.brush-slider-sync').forEach(el => el.value = state.brushWidthUm);
+      }
+
+      document.querySelectorAll('.preset-btn').forEach(btn => btn.addEventListener('click', () => loadPreset(btn.dataset.preset)));
+
+      const toolHints = {
+        brush: '💡 <strong>畫筆</strong>：左鍵拖曳繪製物理微米線段；滾輪縮放，<kbd class="px-1 rounded bg-slate-800 font-mono-tech text-[10px]">Space</kbd>+拖曳平移。',
+        eraser: '💡 <strong>橡皮擦</strong>：直接將遮光區 (Cr) 擦除為透光石英。',
+        rect: '💡 <strong>矩形</strong>：拖曳繪製矩形並即時標註 <span class="font-mono-tech">W × H µm</span>。',
+        polygon: '💡 <strong>不規則多邊形</strong>：點擊放點並標註邊長；點起點、雙擊或 <kbd class="px-1 rounded bg-slate-800 font-mono-tech text-[10px]">Enter</kbd> 閉合，<kbd class="px-1 rounded bg-slate-800 font-mono-tech text-[10px]">Esc</kbd>/右鍵取消。',
+        lasso: '💡 <strong>自由不規則</strong>：按住左鍵自由圈選輪廓，放開自動閉合填滿。',
+        pan: '💡 <strong>平移視野</strong>：按住左鍵拖曳，可無限平移到視野外的其他區域；「100%」按鈕回到原點。'
+      };
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          cancelActivePath();
+          state.tool = btn.dataset.tool;
+          document.querySelectorAll('.tool-btn').forEach(b => b.classList.toggle('btn-active', b.dataset.tool === state.tool));
+          maskViewCanvas.style.cursor = state.tool === 'pan' ? 'grab' : 'crosshair';
+          toolHintBox.innerHTML = toolHints[state.tool];
+        });
+      });
+
+      document.querySelectorAll('.pol-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.polarity = Number(btn.dataset.pol);
+          document.querySelectorAll('.pol-btn').forEach(b => {
+            b.classList.remove('btn-active', 'btn-active-rose');
+            if (Number(b.dataset.pol) === state.polarity) b.classList.add(state.polarity === 1 ? 'btn-active' : 'btn-active-rose');
+          });
+          renderMaskView();
+        });
+      });
+
+      document.querySelectorAll('.brush-slider-sync').forEach(s => s.addEventListener('input', (e) => {
+        state.brushWidthUm = Number(e.target.value); updateBrushReadout();
+      }));
+      document.querySelectorAll('.lock-size-btn').forEach(b => b.addEventListener('click', () => {
+        state.lockPhysicalSize = !state.lockPhysicalSize; syncLockUI();
+      }));
+      document.querySelectorAll('.fov-btn').forEach(b => b.addEventListener('click', () => updateFov(Number(b.dataset.fov))));
+      document.querySelectorAll('.fov-slider-sync').forEach(s => s.addEventListener('input', (e) => updateFov(Number(e.target.value))));
+      document.querySelectorAll('.grid-toggle-btn').forEach(b => b.addEventListener('click', () => {
+        state.showGrid = !state.showGrid;
+        document.querySelectorAll('.grid-toggle-btn').forEach(x => x.classList.toggle('btn-active', state.showGrid));
+        renderMaskView();
+      }));
+
+      const zoomCenter = () => {
+        const vs = MASK_SIZE / state.zoom;
+        return { x: state.panX + vs / 2, y: state.panY + vs / 2 };
+      };
+      ['btn-zoom-in', 'fs-zoom-in'].forEach(id => document.getElementById(id).addEventListener('click', () => { const c = zoomCenter(); setZoomAround(state.zoom * 1.35, c.x, c.y); }));
+      ['btn-zoom-out', 'fs-zoom-out'].forEach(id => document.getElementById(id).addEventListener('click', () => { const c = zoomCenter(); setZoomAround(state.zoom / 1.35, c.x, c.y); }));
+      ['btn-zoom-reset', 'fs-zoom-reset'].forEach(id => document.getElementById(id).addEventListener('click', () => { state.zoom = 1; state.panX = 0; state.panY = 0; state.originX = 0; state.originY = 0; updateZoomReadout(); rasterizeCommandsToMask(); }));
+
+      document.querySelectorAll('.undo-btn').forEach(b => b.addEventListener('click', () => { stopAnimation(); performUndo(); }));
+      document.querySelectorAll('.redo-btn').forEach(b => b.addEventListener('click', () => { stopAnimation(); performRedo(); }));
+      document.querySelectorAll('.invert-btn').forEach(b => b.addEventListener('click', () => { stopAnimation(); pushCommand({ type: 'invert' }); }));
+
+      // 顯微鏡底圖描繪
+      const btnUnderlayToggle = document.getElementById('btn-underlay-toggle');
+      document.getElementById('underlay-file').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          state.underlayImg = img;
+          state.underlayBaseUm = state.fovUm;
+          state.underlayCx = state.originX; state.underlayCy = state.originY;
+          state.underlayShow = true;
+          btnUnderlayToggle.disabled = false;
+          btnUnderlayToggle.classList.add('btn-active');
+          renderMaskView();
+          showToast('已載入顯微鏡底圖，可直接於上方描繪光罩');
+        };
+        img.src = url;
+      });
+      btnUnderlayToggle.addEventListener('click', () => {
+        state.underlayShow = !state.underlayShow;
+        btnUnderlayToggle.classList.toggle('btn-active', state.underlayShow);
+        renderMaskView();
+      });
+      document.getElementById('slider-underlay-alpha').addEventListener('input', (e) => {
+        state.underlayAlpha = Number(e.target.value) / 100;
+        document.getElementById('val-underlay-alpha').textContent = `${e.target.value}%`;
+        renderMaskView();
+      });
+      document.getElementById('slider-underlay-scale').addEventListener('input', (e) => {
+        state.underlayScale = Number(e.target.value) / 100;
+        document.getElementById('val-underlay-scale').textContent = `${e.target.value}%`;
+        renderMaskView();
+      });
+
+      // 對稱鏡像複製
+      function mirrorCommands(axis) {
+        if (state.commands.length === 0) return;
+        pushCommand({ type: 'mirror', axis });
+        showToast(axis === 'h' ? '已完成水平鏡像複製' : '已完成垂直鏡像複製');
+      }
+      document.getElementById('btn-mirror-h').addEventListener('click', () => mirrorCommands('h'));
+      document.getElementById('btn-mirror-v').addEventListener('click', () => mirrorCommands('v'));
+
+      // 匯出 PNG / SVG / JSON
+      document.getElementById('btn-export-png').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.download = `photomask_${state.fovUm}um.png`;
+        a.href = maskOffscreen.toDataURL('image/png');
+        a.click();
+        showToast('已匯出 PNG 光罩圖檔');
+      });
+
+      document.getElementById('btn-export-svg').addEventListener('click', () => {
+        const half = state.fovUm / 2;
+        let shapes = `<rect x="-100000" y="-100000" width="200000" height="200000" fill="#ffffff"/>`;
+        for (const cmd of state.commands) {
+          if (cmd.type === 'invert') {
+            shapes = `<g filter="url(#inv)">${shapes}</g>`;
+            continue;
+          }
+          if (cmd.type === 'mirror') {
+            const tf = cmd.axis === 'h' ? 'scale(-1 1)' : 'scale(1 -1)';
+            shapes = `<g style="isolation:isolate"><g>${shapes}</g><g transform="${tf}" style="mix-blend-mode:darken">${shapes}</g></g>`;
+            continue;
+          }
+          const fill = cmd.pol === 1 ? '#000000' : '#ffffff';
+          if (cmd.type === 'rect') {
+            shapes += `<rect x="${cmd.x.toFixed(3)}" y="${cmd.y.toFixed(3)}" width="${cmd.w.toFixed(3)}" height="${cmd.h.toFixed(3)}" fill="${fill}"/>`;
+          } else if (cmd.type === 'poly' && cmd.pts.length >= 3) {
+            const ptsStr = cmd.pts.map(p => `${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(' ');
+            shapes += `<polygon points="${ptsStr}" fill="${fill}"/>`;
+          } else if (cmd.type === 'stroke' && cmd.pts.length > 0) {
+            const d = cmd.pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(' ');
+            shapes += `<path d="${d}" fill="none" stroke="${fill}" stroke-width="${cmd.widthUm.toFixed(2)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+          }
+        }
+        // 1 SVG user unit = 1 µm；不寫死 width/height (SVG 無 µm 單位，0.1mm 在瀏覽器中幾乎看不見)，由 viewBox 自適應
+        const defs = `<desc>1 user unit = 1 um; FOV = ${state.fovUm} um</desc><defs><filter id="inv" filterUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  0 0 0 1 0"/></filter></defs>`;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${state.originX - half} ${state.originY - half} ${state.fovUm} ${state.fovUm}">${defs}${shapes}</svg>`;
+        const blob = new Blob([svg], { type: 'image/svg+xml' });
+        const a = document.createElement('a');
+        a.download = `photomask_${state.fovUm}um.svg`;
+        a.href = URL.createObjectURL(blob);
+        a.click();
+        showToast('已匯出真實微米比例 SVG 向量檔');
+      });
+
+      document.getElementById('btn-save-json').addEventListener('click', () => {
+        const payload = JSON.stringify({ fovUm: state.fovUm, originX: state.originX, originY: state.originY, commands: state.commands }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.download = `photomask_project.json`;
+        a.href = URL.createObjectURL(blob);
+        a.click();
+        showToast('已儲存光罩專案 JSON');
+      });
+
+      document.getElementById('json-file-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            const okPt = p => p && Number.isFinite(p.x) && Number.isFinite(p.y);
+            const okCmd = c => c && (
+              (c.type === 'rect' && [c.x, c.y, c.w, c.h].every(Number.isFinite)) ||
+              (c.type === 'poly' && Array.isArray(c.pts) && c.pts.every(okPt)) ||
+              (c.type === 'stroke' && Array.isArray(c.pts) && c.pts.every(okPt) && Number.isFinite(c.widthUm)) ||
+              c.type === 'invert' || (c.type === 'mirror' && (c.axis === 'h' || c.axis === 'v')));
+            if (Array.isArray(data.commands) && data.commands.every(okCmd)) {
+              stopAnimation();
+              cancelActivePath();
+              rememberDoc();
+              state.commands = data.commands;
+              state.baseLen = 0; state.basePreset = null;
+              state.redoStack = [];
+              state.originX = Number.isFinite(data.originX) ? data.originX : 0;
+              state.originY = Number.isFinite(data.originY) ? data.originY : 0;
+              if (Number.isFinite(data.fovUm)) { state.fovUm = Math.max(20, Math.min(500, Math.round(data.fovUm))); syncFovUI(); }
+              markCustomPattern();
+              updateHistoryButtons();
+              rasterizeCommandsToMask();
+              showToast('已成功載入光罩專案 JSON');
+            } else {
+              showToast('JSON 內容不符光罩格式，未載入');
+            }
+          } catch {
+            showToast('JSON 格式錯誤，無法載入');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // 正負光阻 & 膨脹效應
+      document.querySelectorAll('.pr-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAnimation();
+          state.prType = btn.dataset.pr;
+          document.querySelectorAll('.pr-btn').forEach(b => {
+            b.classList.remove('btn-active', 'btn-active-amber');
+            if (b.dataset.pr === state.prType) b.classList.add(state.prType === 'positive' ? 'btn-active-amber' : 'btn-active');
+          });
+          swellingPanel.classList.toggle('hidden', state.prType !== 'negative');
+          syncSimulationFromMask();
+        });
+      });
+      document.getElementById('toggle-swelling').addEventListener('change', (e) => {
+        state.swellingOn = e.target.checked;
+        runDevelopmentAndRender();
+      });
+
+      // 波長選擇
+      document.querySelectorAll('.wl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.wavelengthNm = Number(btn.dataset.wl);
+          document.querySelectorAll('.wl-btn').forEach(b => b.classList.toggle('btn-active', Number(b.dataset.wl) === state.wavelengthNm));
+          const info = WL_INFO[state.wavelengthNm];
+          wavelengthInfo.textContent = `${info.name} · ${info.nm} nm`;
+          resLimitBadge.textContent = `R ≈ ${info.resUm.toFixed(2)} µm`;
+          syncSimulationFromMask();
+        });
+      });
+
+      // PEB 開關
+      btnPebToggle.addEventListener('click', () => {
+        state.pebOn = !state.pebOn;
+        btnPebToggle.textContent = state.pebOn ? 'PEB: 開啟' : 'PEB: 關閉';
+        btnPebToggle.classList.toggle('btn-active-emerald', state.pebOn);
+        btnPebToggle.classList.toggle('btn-active-rose', !state.pebOn);
+        pebDesc.textContent = state.pebOn ? '已撫平光阻側壁駐波條紋' : '駐波效應顯現：側壁出現 λ/2n 波浪條紋';
+        renderProfileCanvas();
+        updateDiagnostics();
+      });
+
+      // Dose / Time / Temp
+      function setProcessParams(dose, time, temp, caseName) {
+        state.dose = dose; state.devTime = time; state.devTemp = temp; state.activeCase = caseName;
+        sliderDose.value = dose; sliderTime.value = time; sliderTemp.value = temp;
+        valDose.textContent = `${dose} mJ/cm²`;
+        valTime.textContent = `${time} s`;
+        valTemp.textContent = `${temp} °C`;
+
+        document.querySelectorAll('.case-btn').forEach(b => {
+          b.classList.remove('btn-active', 'btn-active-emerald', 'btn-active-rose', 'btn-active-amber');
+          if (caseName && b.dataset.case === caseName) {
+            if (caseName === 'optimal') b.classList.add('btn-active-emerald');
+            else if (caseName === 'over_exp' || caseName === 'over_dev') b.classList.add('btn-active-rose');
+            else b.classList.add('btn-active-amber');
+          }
+        });
+        runDevelopmentAndRender();
+      }
+      sliderDose.addEventListener('input', () => { stopAnimation(); setProcessParams(Number(sliderDose.value), state.devTime, state.devTemp, null); });
+      sliderTime.addEventListener('input', () => { stopAnimation(); setProcessParams(state.dose, Number(sliderTime.value), state.devTemp, null); });
+      sliderTemp.addEventListener('input', () => { stopAnimation(); setProcessParams(state.dose, state.devTime, Number(sliderTemp.value), null); });
+
+      const casePresets = { optimal: [110, 60, 23], over_exp: [195, 60, 23], under_exp: [45, 60, 23], over_dev: [110, 110, 29], under_dev: [110, 20, 18] };
+      document.querySelectorAll('.case-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAnimation();
+          const c = btn.dataset.case;
+          setProcessParams(casePresets[c][0], casePresets[c][1], casePresets[c][2], c);
+        });
+      });
+
+      // 雙層對準控制
+      function updateOverlayReadout() {
+        const errUm = Math.hypot(state.overlayX, state.overlayY);
+        const pass = errUm <= 1.0 && Math.abs(state.overlayRot) <= 1.0;
+        const readout = document.getElementById('overlay-error-readout');
+        const mini = document.getElementById('overlay-status-mini');
+        readout.textContent = `${errUm.toFixed(2)} µm · ${state.overlayRot.toFixed(1)}° (${pass ? '對準良好' : '偏移超標'})`;
+        readout.className = pass ? 'font-mono-tech font-bold text-emerald-300' : 'font-mono-tech font-bold text-rose-300';
+        mini.classList.toggle('hidden', !state.overlayOn);
+        mini.textContent = pass ? 'PASS' : 'ERR';
+        mini.className = pass
+          ? 'px-1.5 py-0.5 rounded text-[9.5px] font-mono-tech bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+          : 'px-1.5 py-0.5 rounded text-[9.5px] font-mono-tech bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      }
+      document.getElementById('toggle-overlay').addEventListener('change', (e) => {
+        state.overlayOn = e.target.checked;
+        updateOverlayReadout();
+        syncSimulationFromMask();
+      });
+      ['x', 'y', 'rot'].forEach(k => {
+        document.getElementById(`slider-ov-${k}`).addEventListener('input', (e) => {
+          const v = Number(e.target.value);
+          if (k === 'x') { state.overlayX = v; document.getElementById('val-ov-x').textContent = `${v.toFixed(1)}µm`; }
+          if (k === 'y') { state.overlayY = v; document.getElementById('val-ov-y').textContent = `${v.toFixed(1)}µm`; }
+          if (k === 'rot') { state.overlayRot = v; document.getElementById('val-ov-rot').textContent = `${v.toFixed(1)}°`; }
+          updateOverlayReadout();
+          if (state.overlayOn) syncSimulationFromMask();
+        });
+      });
+      document.getElementById('btn-overlay-reset').addEventListener('click', () => {
+        state.overlayX = 0; state.overlayY = 0; state.overlayRot = 0;
+        document.getElementById('slider-ov-x').value = 0; document.getElementById('val-ov-x').textContent = '0.0µm';
+        document.getElementById('slider-ov-y').value = 0; document.getElementById('val-ov-y').textContent = '0.0µm';
+        document.getElementById('slider-ov-rot').value = 0; document.getElementById('val-ov-rot').textContent = '0.0°';
+        updateOverlayReadout();
+        if (state.overlayOn) syncSimulationFromMask();
+      });
+
+      // 下一步製程分頁 (ADI / Wet / RIE / Lift-off)
+      document.querySelectorAll('.stage-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAnimation();
+          state.processStage = btn.dataset.stage;
+          document.querySelectorAll('.stage-btn').forEach(b => b.classList.toggle('btn-active-violet', b.dataset.stage === state.processStage));
+          themeToggleGroup.classList.toggle('opacity-40', state.processStage !== 'adi');
+          computeDownstreamProcess();
+          renderWaferViews();
+          renderProfileCanvas();
+          updateDiagnostics();
+          if (state.cdLine) updateCdMeasurement();
+        });
+      });
+
+      // 視覺主題 & 光罩輪廓線
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.theme = btn.dataset.theme;
+          document.querySelectorAll('.theme-btn').forEach(b => b.classList.toggle('btn-active', b.dataset.theme === state.theme));
+          renderWaferViews();
+          renderProfileCanvas();
+        });
+      });
+      document.getElementById('toggle-mask-outline').addEventListener('change', (e) => {
+        state.showMaskOutline = e.target.checked;
+        renderWaferViews();
+      });
+
+      // CD 量測尺切換
+      btnCdRuler.addEventListener('click', () => {
+        state.cdRulerMode = !state.cdRulerMode;
+        btnCdRuler.classList.toggle('btn-active', state.cdRulerMode);
+        waferCanvas.style.cursor = state.cdRulerMode ? 'crosshair' : 'ns-resize';
+        waferModeHint.textContent = state.cdRulerMode ? '📏 拖曳畫線量測 CD 線寬' : '↕ 拖曳紅線看剖面';
+        waferModeHint.className = state.cdRulerMode
+          ? 'absolute top-2 right-2 px-2 py-0.5 rounded bg-slate-950/85 border border-sky-400/60 text-[10px] font-semibold text-sky-300 pointer-events-none'
+          : 'absolute top-2 right-2 px-2 py-0.5 rounded bg-slate-950/85 border border-rose-500/45 text-[10px] font-semibold text-rose-300 pointer-events-none';
+      });
+      btnCdClear.addEventListener('click', () => {
+        state.cdLine = null;
+        btnCdClear.classList.add('hidden');
+        cdResultCard.classList.add('hidden');
+        renderWaferViews();
+      });
+
+      // ==========================================
+      // 16. 全螢幕模式與快捷鍵
+      // ==========================================
+      function toggleFullscreen(enable) {
+        state.isFullscreen = enable;
+        if (enable) {
+          fsOverlay.classList.remove('hidden'); fsOverlay.classList.add('flex');
+          fsStageSlot.appendChild(maskStageHost);
+          maskStageHost.className = 'relative h-full max-h-[calc(100vh-92px)] aspect-square rounded-xl overflow-hidden canvas-frame bg-slate-950 select-none';
+          maskViewCanvas.width = 768; maskViewCanvas.height = 768;
+          renderMaskView(); renderWaferViews();
+        } else {
+          fsOverlay.classList.add('hidden'); fsOverlay.classList.remove('flex');
+          maskStageParent.insertBefore(maskStageHost, maskStageNextSibling);
+          maskStageHost.className = 'relative w-full aspect-square max-w-[460px] mx-auto rounded-xl overflow-hidden canvas-frame bg-slate-950 select-none';
+          maskViewCanvas.width = 512; maskViewCanvas.height = 512;
+          renderMaskView();
+        }
+      }
+      document.getElementById('btn-enter-fs-top').addEventListener('click', () => toggleFullscreen(true));
+      document.getElementById('btn-enter-fs-panel').addEventListener('click', () => toggleFullscreen(true));
+      document.getElementById('btn-exit-fs').addEventListener('click', () => toggleFullscreen(false));
+      document.getElementById('fs-pip-header').addEventListener('click', () => {
+        state.pipCollapsed = !state.pipCollapsed;
+        fsPipBody.classList.toggle('hidden', state.pipCollapsed);
+        btnTogglePip.textContent = state.pipCollapsed ? '▲' : '▼';
+        if (!state.pipCollapsed) renderWaferViews();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tg = e.target;
+        if (tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || (tg.tagName === 'INPUT' && tg.type !== 'range')) return;
+        if (e.code === 'Space' && !state.spacePressed) {
+          e.preventDefault(); state.spacePressed = true; maskViewCanvas.style.cursor = 'grab';
+        } else if (e.key === 'Enter' && state.tool === 'polygon' && state.polyWorldPts.length >= 3) {
+          e.preventDefault(); commitPolygon();
+        } else if (e.key === 'Escape') {
+          if (state.polyWorldPts.length > 0) { e.preventDefault(); cancelActivePath(); }
+          else if (state.isFullscreen) { e.preventDefault(); toggleFullscreen(false); }
+        } else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault(); toggleFullscreen(!state.isFullscreen);
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault(); if (e.shiftKey) performRedo(); else performUndo();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault(); performRedo();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          state.spacePressed = false;
+          if (!state.isPanning) maskViewCanvas.style.cursor = state.tool === 'pan' ? 'grab' : 'crosshair';
+        }
+      });
+
+      // ==========================================
+      // 17. 4 階段製程動畫
+      // ==========================================
+      function highlightStep(idx) {
+        stepEls.forEach((el, i) => {
+          el.className = i === idx
+            ? (i === 3 ? 'py-1 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold transition' : 'py-1 rounded bg-sky-500/25 text-sky-200 border border-sky-400 font-bold transition')
+            : 'py-1 rounded bg-slate-900 text-slate-400 border border-slate-800 transition';
+        });
+      }
+      function stopAnimation() {
+        if (state.animFrameId) cancelAnimationFrame(state.animFrameId);
+        state.isAnimating = false; state.animStage = 'done';
+        animBtnText.textContent = '🎬 播放 4 階段製程動畫';
+        highlightStep(3);
+      }
+      btnPlayAnim.addEventListener('click', () => {
+        if (state.isAnimating) { stopAnimation(); runDevelopmentAndRender(); return; }
+        if (state.processStage !== 'adi') document.querySelector('.stage-btn[data-stage="adi"]').click();
+        state.isAnimating = true;
+        animBtnText.textContent = '⏹️ 停止動畫';
+        const start = performance.now();
+        const dCoat = 750, dExp = 1200, dDev = 1550, total = dCoat + dExp + dDev;
+        function tick(now) {
+          if (!state.isAnimating) return;
+          const elapsed = now - start;
+          if (elapsed < dCoat) {
+            state.animStage = 'coat'; state.animProgress = elapsed / dCoat; highlightStep(0);
+            renderWaferViews(); renderProfileCanvas();
+          } else if (elapsed < dCoat + dExp) {
+            state.animStage = 'expose'; state.animProgress = (elapsed - dCoat) / dExp; highlightStep(1);
+            renderWaferViews(); renderProfileCanvas();
+          } else if (elapsed < total) {
+            state.animStage = 'develop'; const p = (elapsed - dCoat - dExp) / dDev;
+            state.animProgress = p; state.animDevTime = p * state.devTime; highlightStep(2);
+            simulateDevelopment(state.animDevTime); renderWaferViews(); renderProfileCanvas();
+          } else {
+            stopAnimation(); runDevelopmentAndRender(); return;
+          }
+          state.animFrameId = requestAnimationFrame(tick);
+        }
+        state.animFrameId = requestAnimationFrame(tick);
+      });
+
+      // ==========================================
+      // 18. 啟動初始化
+      // ==========================================
+      syncLockUI();
+      syncFovUI();
+      updateBrushReadout();
+      updateZoomReadout();
+      loadPreset('dual');
+    })();
+  </script>
+</body>
+</html>

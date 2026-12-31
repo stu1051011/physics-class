@@ -1,0 +1,3289 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>二硫化鉬 (MoS₂) CVD 精準製程模擬器 — 逐舟裝載與全參數調控版</title>
+    <style>
+        /* ============================================================================
+           深色科技實驗室全域設計系統 (零外部 CDN 依賴，純原生響應式 CSS)
+           ============================================================================ */
+        :root {
+            --fs: 1;
+            --bg-main: #070d19;
+            --bg-panel: #0f172a;
+            --bg-card: #111c33;
+            --bg-input: #091020;
+            --border-subtle: rgba(148, 163, 184, 0.16);
+            --border-tech: rgba(45, 212, 191, 0.28);
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --text-dim: #64748b;
+            --teal: #2dd4bf;
+            --sky: #38bdf8;
+            --amber: #fbbf24;
+            --rose: #fb7185;
+            --purple: #c084fc;
+            --indigo: #818cf8;
+            --emerald: #34d399;
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.45;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* 頂部導覽列 */
+        .top-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(7, 13, 25, 0.94);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 10px 16px;
+        }
+        .header-inner {
+            max-width: 1680px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #2dd4bf, #0284c7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 0 14px rgba(45, 212, 191, 0.35);
+        }
+        .brand-title {
+            font-size: calc(18px * var(--fs));
+            font-weight: 800;
+            color: #f8fafc;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .brand-badge {
+            font-size: calc(13px * var(--fs));
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(45, 212, 191, 0.14);
+            color: var(--teal);
+            border: 1px solid rgba(45, 212, 191, 0.35);
+        }
+        .brand-sub {
+            font-size: calc(13px * var(--fs));
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* 即時 HUD 狀態列 */
+        .hud-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-family: var(--font-mono);
+            font-size: calc(13px * var(--fs));
+        }
+        .hud-pill {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            padding: 4px 9px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .hud-pill span { color: var(--text-muted); }
+        .hud-pill b { font-weight: 700; }
+
+        /* 主三區響應式格線 */
+        .app-layout {
+            max-width: 1680px;
+            margin: 0 auto;
+            padding: 12px 14px 24px;
+            display: grid;
+            grid-template-columns: 330px minmax(0, 1fr);
+            gap: 14px;
+            align-items: start;
+        }
+        @media (max-width: 1100px) {
+            .app-layout { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 13px;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+        }
+        .card-tech {
+            border-color: var(--border-tech);
+        }
+
+        /* 左側全參數面板 */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .sec-title {
+            font-size: calc(14px * var(--fs));
+            font-weight: 800;
+            color: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 9px;
+            letter-spacing: 0.3px;
+        }
+        .sec-title .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        /* 預設配方按鈕 */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+        .preset-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: #cbd5e1;
+            border-radius: 9px;
+            padding: 7px 8px;
+            font-size: calc(13px * var(--fs));
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .preset-btn:hover {
+            border-color: var(--teal);
+            color: #ffffff;
+            background: rgba(45, 212, 191, 0.1);
+        }
+        .preset-btn.selected, .preset-btn.selected:hover { background: #f1f5f9; border-color: #f1f5f9; color: #0b1220; box-shadow: 0 0 0 2px rgba(45,212,191,0.75); }
+        .preset-btn.selected small { color: #334155; }
+        .preset-btn small {
+            display: block;
+            font-size: calc(12.5px * var(--fs));
+            font-weight: 400;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* 參數輸入群組 (滑桿 + 數值輸入框) */
+        .param-group {
+            margin-bottom: 10px;
+        }
+        .param-group:last-child { margin-bottom: 0; }
+        .param-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            margin-bottom: 4px;
+            font-size: calc(13px * var(--fs));
+        }
+        .param-label { color: #cbd5e1; font-weight: 600; }
+        .param-num-wrap {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        input[type="number"] {
+            width: 64px;
+            background: var(--bg-input);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            color: var(--teal);
+            font-family: var(--font-mono);
+            font-size: calc(13px * var(--fs));
+            font-weight: 700;
+            padding: 2px 5px;
+            border-radius: 6px;
+            text-align: right;
+            outline: none;
+        }
+        input[type="number"]:focus { border-color: var(--sky); }
+        input[type="number"]:disabled { opacity: 0.45; cursor: not-allowed; }
+        .unit-lbl {
+            font-family: var(--font-mono);
+            font-size: calc(12.5px * var(--fs));
+            color: var(--text-muted);
+            min-width: 28px;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 5px;
+            background: #1e293b;
+            border-radius: 3px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--teal);
+            margin-top: -4.5px;
+            box-shadow: 0 0 8px rgba(45, 212, 191, 0.75);
+        }
+        input[type="range"]:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* 氣相 S:Mo 預測資訊框 */
+        .ratio-box {
+            margin-top: 8px;
+            padding: 7px 9px;
+            border-radius: 9px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            font-size: calc(13px * var(--fs));
+        }
+        .ratio-box .r-val {
+            font-family: var(--font-mono);
+            font-weight: 800;
+            color: var(--amber);
+        }
+        .ratio-box .r-desc {
+            font-size: calc(12.5px * var(--fs));
+            color: #cbd5e1;
+            margin-top: 2px;
+        }
+
+        /* 分段切換按鈕 */
+        .seg-ctrl {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            background: var(--bg-input);
+            padding: 3px;
+            border-radius: 9px;
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 8px;
+        }
+        .seg-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: calc(13px * var(--fs));
+            font-weight: 700;
+            padding: 5px 6px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .seg-btn.active {
+            background: var(--teal);
+            color: #04131c;
+        }
+
+        /* 開關列 */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px 8px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            margin-top: 6px;
+            font-size: calc(13px * var(--fs));
+        }
+        .toggle-btn {
+            border: none;
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-size: calc(12.5px * var(--fs));
+            font-weight: 800;
+            cursor: pointer;
+            background: #1e293b;
+            color: var(--text-muted);
+            transition: all 0.15s;
+        }
+        .toggle-btn.on {
+            background: var(--indigo);
+            color: #ffffff;
+            box-shadow: 0 0 8px rgba(129, 140, 248, 0.45);
+        }
+        .toggle-btn.on-amber {
+            background: var(--amber);
+            color: #0f172a;
+        }
+
+        /* 右側主工作區 */
+        .main-col {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        /* 播放與 8 階段時間軸列 */
+        .ctrl-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .stage-head {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .stage-badge {
+            font-family: var(--font-mono);
+            font-size: calc(13px * var(--fs));
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: rgba(45, 212, 191, 0.16);
+            color: var(--teal);
+            border: 1px solid rgba(45, 212, 191, 0.4);
+        }
+        .stage-title-text {
+            font-size: calc(16px * var(--fs));
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .play-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn {
+            border: 1px solid var(--border-subtle);
+            background: #1e293b;
+            color: #e2e8f0;
+            font-size: calc(13px * var(--fs));
+            font-weight: 700;
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn:hover { background: #334155; }
+        .btn-primary {
+            background: var(--teal);
+            color: #04131c;
+            border-color: var(--teal);
+        }
+        .btn-primary:hover { background: #5eead4; }
+        .speed-group {
+            display: flex;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 2px;
+            font-family: var(--font-mono);
+        }
+        .spd-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: calc(13px * var(--fs));
+            font-weight: 700;
+            padding: 4px 7px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .spd-btn.active { background: var(--sky); color: #04131c; }
+
+        .timeline-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .time-readout {
+            font-family: var(--font-mono);
+            font-size: calc(14px * var(--fs));
+            font-weight: 800;
+            color: var(--sky);
+            white-space: nowrap;
+        }
+        #timeline-scrubber::-webkit-slider-thumb {
+            width: 16px;
+            height: 16px;
+            margin-top: -5.5px;
+            background: var(--sky);
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+        }
+
+        .stage-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 5px;
+            margin-top: 9px;
+        }
+        @media (max-width: 900px) {
+            .stage-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+        .stage-btn {
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 5px 6px;
+            text-align: left;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .stage-btn.done { border-color: rgba(45, 212, 191, 0.35); color: #cbd5e1; }
+        .stage-btn.active {
+            background: rgba(45, 212, 191, 0.14);
+            border-color: var(--teal);
+            color: #ffffff;
+        }
+        .stage-btn .s-name { font-size: calc(12.5px * var(--fs)); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .stage-btn .s-min { font-family: var(--font-mono); font-size: calc(12px * var(--fs)); color: var(--text-muted); }
+        .stage-btn .s-bar { height: 3px; background: #1e293b; border-radius: 2px; margin-top: 4px; overflow: hidden; }
+        .stage-btn .s-fill { height: 100%; background: var(--teal); width: 0%; }
+
+        .stage-info-bar {
+            margin-top: 9px;
+            padding: 8px 11px;
+            border-radius: 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: calc(13px * var(--fs));
+            color: #cbd5e1;
+        }
+        .stage-eq {
+            font-family: var(--font-mono);
+            font-size: calc(13px * var(--fs));
+            font-weight: 700;
+            color: var(--teal);
+            background: rgba(45, 212, 191, 0.08);
+            border: 1px solid rgba(45, 212, 191, 0.28);
+            padding: 4px 9px;
+            border-radius: 7px;
+        }
+
+        /* 畫布容器與硬性最小高度 (防止隱藏/縮放歸零) */
+        .canvas-box {
+            width: 100%;
+            background: #060b16;
+            border: 1px solid var(--border-subtle);
+            border-radius: 11px;
+            overflow: hidden;
+            position: relative;
+        }
+        /* 投影模式：放大文字、收起參數面板，讓動畫占滿寬度 */
+        .projector { --fs: 1.3; }
+        .projector .sidebar { display: none; }
+        .projector .app-layout { grid-template-columns: 1fr; }
+        .projector .canvas-box.box-macro { height: 380px; }
+        .projector .canvas-box.box-micro, .projector .canvas-box.box-mon { height: 420px; }
+        .projector .canvas-box.box-om, .projector .canvas-box.box-raman, .projector .canvas-box.box-theory { height: 330px; }
+        .projector .canvas-box.box-gap { height: 460px; }
+        .projector .sop-scroll { height: 560px; }
+        @media (max-width: 680px) { .top-header { position: static; } }
+        .box-macro { height: 300px; min-height: 280px; }
+        .box-micro { height: 320px; min-height: 300px; }
+        .box-mon   { height: 320px; min-height: 300px; }
+        .box-theory { height: 250px; min-height: 240px; }
+        .theory-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+        @media (max-width: 680px) { .theory-steps { grid-template-columns: repeat(2, 1fr); } }
+        .theory-steps .mini-btn { text-align: left; }
+        .box-gap { height: 340px; min-height: 260px; }
+        .gap-ctrls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: end; margin-bottom: 9px; font-size: calc(13px * var(--fs)); }
+        .gap-ctrls label span { display: flex; justify-content: space-between; gap: 4px; }
+        .seg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        @media (max-width: 760px) { .gap-ctrls { grid-template-columns: 1fr 1fr; } }
+        .box-om    { height: 240px; min-height: 235px; }
+        .box-raman { height: 240px; min-height: 235px; }
+        canvas { display: block; width: 100%; height: 100%; }
+        #om-canvas { cursor: crosshair; }
+
+        /* 下方雙欄：微觀動力學 + 科學檢測儀表板 */
+        .lower-grid {
+            display: grid;
+            grid-template-columns: 5fr 7fr;
+            gap: 12px;
+            align-items: start;
+        }
+        @media (max-width: 1280px) {
+            .lower-grid { grid-template-columns: 1fr; }
+        }
+
+        .lower-grid > *, .main-col > *, .sidebar > * { min-width: 0; }
+        .lower-grid { overflow-wrap: anywhere; }
+        .legend-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: calc(13px * var(--fs));
+            color: #cbd5e1;
+        }
+        .legend-item { display: flex; align-items: center; gap: 4px; }
+        .legend-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+        /* 分頁列 */
+        .tab-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            background: var(--bg-input);
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 10px;
+        }
+        .tab-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: calc(13px * var(--fs));
+            font-weight: 700;
+            padding: 6px 10px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .tab-btn.active {
+            background: var(--teal);
+            color: #04131c;
+        }
+
+        .char-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 9px;
+            padding: 6px 9px;
+            margin-bottom: 9px;
+            font-size: calc(13px * var(--fs));
+        }
+        .mini-btn-group { display: flex; gap: 4px; flex-wrap: wrap; }
+        .mini-btn {
+            border: none;
+            background: #1e293b;
+            color: #cbd5e1;
+            font-size: calc(13px * var(--fs));
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .mini-btn.active-sky { background: var(--sky); color: #04131c; }
+        .mini-btn.active-teal { background: var(--teal); color: #04131c; }
+
+        .om-raman-grid {
+            display: grid;
+            grid-template-columns: 5fr 7fr;
+            gap: 10px;
+        }
+        @media (max-width: 720px) {
+            .om-raman-grid { grid-template-columns: 1fr; }
+        }
+        .sub-canvas-card {
+            background: #060b16;
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 7px;
+        }
+        .sub-canvas-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: calc(13px * var(--fs));
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        /* 品管判定卡 */
+        .qc-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            margin-top: 9px;
+            font-family: var(--font-mono);
+        }
+        @media (max-width: 680px) {
+            .qc-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        .qc-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 6px 8px;
+        }
+        .qc-card .k { font-size: calc(12.5px * var(--fs)); color: var(--text-muted); font-family: var(--font-sans); }
+        .qc-card .v { font-size: calc(14px * var(--fs)); font-weight: 800; margin-top: 2px; }
+
+        .diag-box {
+            margin-top: 8px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.28);
+            font-size: calc(13px * var(--fs));
+            color: #e0f2fe;
+        }
+
+        /* 文獻 SOP 分頁 */
+        .sop-scroll {
+            height: 360px;
+            overflow-y: auto;
+            padding-right: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            font-size: calc(13.5px * var(--fs));
+        }
+        .sop-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+        .sop-box h4 { color: var(--teal); font-size: calc(14px * var(--fs)); margin-bottom: 5px; }
+        .sop-box ul { padding-left: 16px; color: #cbd5e1; }
+        .sop-box li { margin-bottom: 4px; }
+        .sop-table {
+            width: 100%;
+            min-width: 540px;
+            border-collapse: collapse;
+            font-size: calc(13px * var(--fs));
+            margin-top: 5px;
+        }
+        .sop-table th, .sop-table td {
+            border: 1px solid var(--border-subtle);
+            padding: 5px 6px;
+            text-align: left;
+        }
+        .sop-table th { background: #1e293b; color: var(--sky); }
+
+        .hidden { display: none !important; }
+        .text-teal { color: var(--teal); }
+        .text-sky { color: var(--sky); }
+        .text-amber { color: var(--amber); }
+        .text-rose { color: var(--rose); }
+        .text-purple { color: var(--purple); }
+        .text-emerald { color: var(--emerald); }
+        .footer-note {
+            margin-top: 8px;
+            padding-top: 7px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: calc(13px * var(--fs));
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+<!-- 頂部標題與即時物理 HUD -->
+<header class="top-header">
+    <div class="header-inner">
+        <div class="brand">
+            <div class="brand-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#04131c" stroke-width="2.4">
+                    <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+                    <circle cx="12" cy="12" r="2.8" fill="#04131c"></circle>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-title">
+                    <span>二硫化鉬 (<span class="text-teal">MoS₂</span>) CVD 精準製程模擬器</span>
+                    <span class="brand-badge">逐舟裝載 & 全參數調控版</span>
+                </div>
+                <div class="brand-sub">水平雙溫區管狀爐教學模型・室溫由深到淺逐舟推入・互動 OM / 532 nm 拉曼與 PL</div>
+            </div>
+        </div>
+        <div class="hud-bar">
+            <div class="hud-pill"><span>時間:</span><b id="hud-time" class="text-sky">0.0 / 48.0 min</b></div>
+            <div class="hud-pill"><span>Z1(S):</span><b id="hud-z1" class="text-amber">25°C</b></div>
+            <div class="hud-pill"><span>Z2(MoO₃):</span><b id="hud-z2" class="text-rose">25°C</b></div>
+            <div class="hud-pill"><span>Ar:</span><b id="hud-flow" class="text-sky">0 sccm</b></div>
+            <div class="hud-pill"><span>S:Mo氣相:</span><b id="hud-ratio" class="text-teal">28:1</b></div>
+            <a id="btn-back-home" class="btn" href="../index.html" title="返回實驗室首頁" style="text-decoration:none;white-space:nowrap;color:var(--teal);border-color:var(--teal);">← 返回實驗室首頁</a>
+            <button id="btn-projector" class="btn" onclick="toggleProjector()">🖥 投影模式</button>
+        </div>
+    </div>
+</header>
+
+<div class="app-layout">
+
+    <!-- ==================== 左側：全實驗參數調控面板 ==================== -->
+    <aside class="sidebar">
+        <!-- 文獻一鍵預設 -->
+        <div class="card card-tech">
+            <div class="sec-title"><span><i class="dot" style="background:var(--teal)"></i>一鍵教學配方預設</span></div>
+            <div class="preset-grid">
+                <button class="preset-btn" id="preset-optimal1L" aria-pressed="false" onclick="applyPreset('optimal1L')">
+                    1. 最佳單層大三角
+                    <small>MoO₃ 3mg・S 300mg・750°C</small>
+                </button>
+                <button class="preset-btn" id="preset-continuous1L" aria-pressed="false" onclick="applyPreset('continuous1L')">
+                    2. 連續大面積單層膜
+                    <small>PTAS+NaCl・保溫 18m</small>
+                </button>
+                <button class="preset-btn" id="preset-thickMulti" aria-pressed="false" onclick="applyPreset('thickMulti')">
+                    3. 過量鉬源多層厚膜
+                    <small>MoO₃ 18mg・間距 1.2cm</small>
+                </button>
+                <button class="preset-btn" id="preset-lowSDefect" aria-pressed="false" onclick="applyPreset('lowSDefect')">
+                    4. 供硫不足/氧化缺陷
+                    <small>S 70mg・吹掃 5m</small>
+                </button>
+            </div>
+        </div>
+
+        <!-- 群組 1：前驅物用量 -->
+        <div class="card">
+            <div class="sec-title"><span><i class="dot" style="background:var(--amber)"></i>1. 前驅物用量 (Precursor Mass)</span></div>
+            <div class="param-group">
+                <div class="param-row">
+                    <span class="param-label">三氧化鉬 MoO₃ 粉體</span>
+                    <div class="param-num-wrap">
+                        <input type="number" id="num-mo" min="0.5" max="30" step="0.5" value="3.0" onchange="syncParam('moMass', this.value)">
+                        <span class="unit-lbl">mg</span>
+                    </div>
+                </div>
+                <input type="range" id="rng-mo" min="0.5" max="30" step="0.5" value="3.0" oninput="syncParam('moMass', this.value)">
+            </div>
+            <div class="param-group">
+                <div class="param-row">
+                    <span class="param-label">元素硫粉 S 劑量</span>
+                    <div class="param-num-wrap">
+                        <input type="number" id="num-s" min="50" max="1000" step="10" value="300" onchange="syncParam('sMass', this.value)">
+                        <span class="unit-lbl">mg</span>
+                    </div>
+                </div>
+                <input type="range" id="rng-s" min="50" max="1000" step="10" value="300" oninput="syncParam('sMass', this.value)">
+            </div>
+            <div class="ratio-box">
+                <div>氣相等效莫耳比：<span id="lbl-smo-ratio" class="r-val">S:Mo ≈ 28.0 : 1</span></div>
+                <div id="lbl-smo-morph" class="r-desc">富硫環境 → 銳利正三角形單晶</div>
+            </div>
+        </div>
+
+        <!-- 群組 2：溫度與時間配方 -->
+        <div class="card">
+            <div class="sec-title"><span><i class="dot" style="background:var(--rose)"></i>2. 溫度與時間配方 (Thermal & Time)</span></div>
+            <div class="param-group">
+                <div class="param-row">
+                    <span class="param-label">反應區 Zone 2 溫度</span>
+                    <div class="param-num-wrap">
+                        <input type="number" id="num-z2" min="600" max="850" step="5" value="750" onchange="syncParam('z2Temp', this.value)">
+                        <span class="unit-lbl">°C</span>
+                    </div>
+                </div>
+                <input type="range" id="rng-z2" min="600" max="850" step="5" value="750" oninput="syncParam('z2Temp', this.value)">
+            </div>
+            <div class="param-group">
+                <div class="param-row">
+                    <span class="param-label">硫源區 Zone 1 溫度</span>
+                    <div class="param-num-wrap">
+                        <input type="number" id="num-z1" min="140" max="260" step="5" value="190" onchange="syncParam('z1Temp', this.value)">
+                        <span class="unit-lbl">°C</span>
+                    </div>
+                </div>
+                <input type="range" id="rng-z1" min="140" max="260" step="5" value="190" oninput="syncParam('z1Temp', this.value)">
+            </div>
+            <div class="param-group">
+                <div class="param-row">
+                    <span class="param-label">升溫速率 Ramp Rate</span>
+                    <div class="param-num-wrap">
+                        <input type="number" id="num-ramp" min="10" max="35" step="1" value="20" onchange="syncParam('rampRate', this.value)">
+                        <span class="unit-lbl">°C/m</span>
+                    </div>
+                </div>
+                <input type="range" id="rng-ramp" min="10" max="35" step="1" value="20" oninput="syncParam('rampRate', this.value)">
+            </div>
+            <div class="param-group">
+                <div class="param-row">
+                    <span class="param-label">恆溫保溫時間 Hold</span>
+                    <div class="param-num-wrap">
+                        <input type="number" id="num-hold" min="1" max="30" step="1" value="10" onchange="syncParam('holdTime', this.value)">
+                        <span class="unit-lbl">min</span>
+                    </div>
+                </div>
+                <input type="range" id="rng-hold" min="1" max="30" step="1" value="10" oninput="syncParam('holdTime', this.value)">
+            </div>
+            <div class="param-group">
+                <div class="param-row">
+                    <span class="param-label">除氣吹掃時間 Purge</span>
+                    <div class="param-num-wrap">
+                        <input type="number" id="num-purge" min="5" max="30" step="1" value="15" onchange="syncParam('purgeTime', this.value)">
+                        <span class="unit-lbl">min</span>
+                    </div>
+                </div>
+                <input type="range" id="rng-purge" min="5" max="30" step="1" value="15" oninput="syncParam('purgeTime', this.value)">
+            </div>
+            <div class="param-row" style="margin-top:6px;"><span class="param-label">降溫冷卻模式</span></div>
+            <div class="seg-ctrl">
+                <button id="btn-cool-quench" class="seg-btn active" onclick="setCoolMode('quench')">開蓋快冷 (Quench)</button>
+                <button id="btn-cool-natural" class="seg-btn" onclick="setCoolMode('natural')">爐內自然降溫</button>
+            </div>
+        </div>
+
+        <!-- 群組 3：爐管幾何、氣流與進階助劑 -->
+        <div class="card">
+            <div class="sec-title"><span><i class="dot" style="background:var(--sky)"></i>3. 爐管幾何、氣流與助劑</span></div>
+            <div class="param-row"><span class="param-label">晶圓裝載方式</span></div>
+            <div class="seg-ctrl">
+                <button id="btn-cfg-down" class="seg-btn active" onclick="setSubConfig('downstream')">下游分離擺放</button>
+                <button id="btn-cfg-face" class="seg-btn" onclick="setSubConfig('facedown')">面朝下氣隙(3mm)</button>
+            </div>
+            <div class="param-group">
+                <div class="param-row">
+                    <span class="param-label">MoO₃–晶圓水平間距</span>
+                    <div class="param-num-wrap">
+                        <input type="number" id="num-wdist" min="1.0" max="8.0" step="0.1" value="2.5" onchange="syncParam('waferDist', this.value)">
+                        <span class="unit-lbl">cm</span>
+                    </div>
+                </div>
+                <input type="range" id="rng-wdist" min="1.0" max="8.0" step="0.1" value="2.5" oninput="syncParam('waferDist', this.value)">
+            </div>
+            <div class="param-group">
+                <div class="param-row">
+                    <span class="param-label">硫舟–MoO₃ 舟間距</span>
+                    <div class="param-num-wrap">
+                        <input type="number" id="num-sdist" min="15" max="35" step="1" value="22" onchange="syncParam('sMoDist', this.value)">
+                        <span class="unit-lbl">cm</span>
+                    </div>
+                </div>
+                <input type="range" id="rng-sdist" min="15" max="35" step="1" value="22" oninput="syncParam('sMoDist', this.value)">
+            </div>
+            <div class="param-group">
+                <div class="param-row">
+                    <span class="param-label">Ar 載氣生長流量</span>
+                    <div class="param-num-wrap">
+                        <input type="number" id="num-flow" min="20" max="300" step="10" value="80" onchange="syncParam('arFlow', this.value)">
+                        <span class="unit-lbl">sccm</span>
+                    </div>
+                </div>
+                <input type="range" id="rng-flow" min="20" max="300" step="10" value="80" oninput="syncParam('arFlow', this.value)">
+            </div>
+
+            <div class="toggle-row">
+                <span>PTAS 成核促進劑 (種子層)</span>
+                <button id="tgl-ptas" class="toggle-btn on" onclick="toggleFlag('ptas')">ON</button>
+            </div>
+            <div class="toggle-row">
+                <span>NaCl 鹽類助熔劑 (Salt-assisted)</span>
+                <button id="tgl-nacl" class="toggle-btn" onclick="toggleFlag('nacl')">OFF</button>
+            </div>
+            <div class="toggle-row">
+                <span>磁力拖曳進硫 (Magnetic Sliding)</span>
+                <button id="tgl-mag" class="toggle-btn" onclick="toggleFlag('magnetic')">OFF</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ==================== 右側：主模擬視區與科學儀表板 ==================== -->
+    <main class="main-col">
+
+        <!-- 一、8 階段真實分鐘制時間軸控制列 -->
+        <section class="card card-tech">
+            <div class="ctrl-top">
+                <div class="stage-head">
+                    <span id="stage-badge" class="stage-badge">STAGE 1 / 8</span>
+                    <span id="stage-title" class="stage-title-text">階段 1：室溫開法蘭・由深到淺逐舟依序裝載</span>
+                </div>
+                <div class="play-actions">
+                    <button class="btn" onclick="prevStage()">◀ 上一步</button>
+                    <button id="btn-play" class="btn btn-primary" onclick="togglePlay()">❚❚ 暫停</button>
+                    <button class="btn" onclick="nextStage()">下一步 ▶</button>
+                    <div class="speed-group">
+                        <button id="spd-0.5" class="spd-btn" onclick="setSpeed(0.5)">0.5x</button>
+                        <button id="spd-1" class="spd-btn active" onclick="setSpeed(1)">1x</button>
+                        <button id="spd-2" class="spd-btn" onclick="setSpeed(2)">2x</button>
+                        <button id="spd-4" class="spd-btn" onclick="setSpeed(4)">4x</button>
+                    </div>
+                    <button class="btn" onclick="restartSim()">↺ 重新開始</button>
+                </div>
+            </div>
+
+            <div class="timeline-wrap">
+                <span class="time-readout" id="lbl-cur-min">t = 0.0 / 76.2 min</span>
+                <input type="range" id="timeline-scrubber" min="0" max="1000" value="0" oninput="scrubTime(this.value)">
+                <span class="time-readout" id="lbl-pct" style="min-width:38px;text-align:right;">0%</span>
+            </div>
+
+            <div id="stage-grid" class="stage-grid"></div>
+
+            <div class="stage-info-bar">
+                <span id="stage-desc"></span>
+                <span id="stage-eq" class="stage-eq"></span>
+            </div>
+        </section>
+
+        <!-- 二、巨觀雙溫區水平管狀爐 Canvas -->
+        <section class="card">
+            <div class="sec-title">
+                <span><i class="dot" style="background:var(--amber)"></i>巨觀雙溫區水平管狀爐（左側 KF 法蘭逐舟裝載・0–60 cm 刻度・即時溫度曲線與邊界層）</span>
+                <div class="legend-row">
+                    <span class="legend-item"><i class="legend-dot" style="background:var(--sky)"></i>Ar</span>
+                    <span class="legend-item"><i class="legend-dot" style="background:var(--rose)"></i>O₂/H₂O</span>
+                    <span class="legend-item"><i class="legend-dot" style="background:var(--amber)"></i>S 蒸氣</span>
+                    <span class="legend-item"><i class="legend-dot" style="background:var(--purple)"></i>MoO₃</span>
+                    <span class="legend-item"><i class="legend-dot" style="background:#94a3b8"></i>SO₂↑</span>
+                </div>
+            </div>
+            <div class="canvas-box box-macro">
+                <canvas id="macroCanvas" width="1100" height="300"></canvas>
+            </div>
+        </section>
+
+        <!-- 三、下方雙欄：微觀表面動力學 + 4 分頁科學檢測儀表板 -->
+        <section class="lower-grid">
+
+            <!-- 左：微觀表面動力學 -->
+            <div class="card">
+                <div class="sec-title">
+                    <span><i class="dot" style="background:var(--teal)"></i>微觀基板表面動力學</span>
+                    <div class="mini-btn-group">
+                        <button id="btn-micro-top" class="mini-btn active-teal" onclick="setMicroMode('top')">俯視晶疇生長</button>
+                        <button id="btn-micro-side" class="mini-btn" onclick="setMicroMode('side')">側面 S-Mo-S 剖面</button>
+                    </div>
+                </div>
+                <div class="canvas-box box-micro">
+                    <canvas id="microCanvas" width="480" height="320"></canvas>
+                </div>
+                <div class="char-toolbar" style="margin:9px 0 0;">
+                    <div class="mini-btn-group">
+                        <span style="color:var(--text-muted);align-self:center;">晶疇相遇時：</span>
+                        <button id="btn-meet-mixed" class="mini-btn" onclick="setMeetMode('mixed')">混合</button>
+                        <button id="btn-meet-stack" class="mini-btn" onclick="setMeetMode('stack')">重疊堆疊</button>
+                        <button id="btn-meet-merge" class="mini-btn" onclick="setMeetMode('merge')">晶界併合</button>
+                    </div>
+                    <span id="meet-note"></span>
+                </div>
+                <div class="footer-note">
+                    <span id="micro-status">狀態：室溫裝載中，尚無前驅物抵達</span>
+                    <span class="text-teal" style="font-family:var(--font-mono);font-weight:700;">覆蓋率: <b id="micro-cov">0%</b> | 尺寸: <b id="micro-size">0 μm</b></span>
+                </div>
+            </div>
+
+            <!-- 右：4 分頁科學檢測與分析儀表板 -->
+            <div class="card card-tech">
+                <div class="tab-bar">
+                    <button id="tab-char" class="tab-btn active" onclick="setTab('char')">🔬 成品檢測 (OM & Raman/PL)</button>
+                    <button id="tab-recipe" class="tab-btn" onclick="setTab('recipe')">📈 動態製程時序圖</button>
+                    <button id="tab-arrhenius" class="tab-btn" onclick="setTab('arrhenius')">🌡️ Arrhenius 曲線</button>
+                    <button id="tab-theory" class="tab-btn" onclick="setTab('theory')">📘 CVD 原理 (CH10)</button>
+                    <button id="tab-gap" class="tab-btn" onclick="setTab('gap')">🧱 階梯覆蓋與填溝</button>
+                    <button id="tab-sop" class="tab-btn" onclick="setTab('sop')">📚 文獻對照與裝載 SOP</button>
+                </div>
+
+                <!-- 分頁 1：OM & Raman/PL (預設開啟) -->
+                <div id="panel-char">
+                    <div class="char-toolbar">
+                        <div class="mini-btn-group">
+                            <span style="color:var(--text-muted);align-self:center;">檢視：</span>
+                            <button id="btn-view-final" class="mini-btn active-sky" onclick="setCharView('final')">最終成品結果（隨時可看）</button>
+                            <button id="btn-view-live" class="mini-btn" onclick="setCharView('live')">隨時間軸即時預覽</button>
+                        </div>
+                        <div class="mini-btn-group">
+                            <button id="btn-spec-raman" class="mini-btn active-teal" onclick="setSpecMode('raman')">532 nm 拉曼</button>
+                            <button id="btn-spec-pl" class="mini-btn" onclick="setSpecMode('pl')">PL 螢光</button>
+                        </div>
+                    </div>
+
+                    <div class="om-raman-grid">
+                        <div class="sub-canvas-card">
+                            <div class="sub-canvas-head">
+                                <span style="color:#a5b4fc;">OM 光學顯微 (285nm SiO₂)</span>
+                                <span class="text-emerald" style="font-family:var(--font-mono);font-size: calc(12.5px * var(--fs));">點擊移動雷射點</span>
+                            </div>
+                            <div class="canvas-box box-om">
+                                <canvas id="om-canvas" width="280" height="240"></canvas>
+                            </div>
+                        </div>
+                        <div class="sub-canvas-card">
+                            <div class="sub-canvas-head">
+                                <span id="spec-head-title" class="text-teal">532 nm 拉曼光譜 (Raman)</span>
+                                <span id="spec-head-badge" class="text-amber" style="font-family:var(--font-mono);font-size: calc(12.5px * var(--fs));">Δk = 19.0 cm⁻¹</span>
+                            </div>
+                            <div class="canvas-box box-raman">
+                                <canvas id="raman-canvas" width="380" height="240"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 定量品管判定卡 -->
+                    <div class="qc-grid">
+                        <div class="qc-card"><div class="k">平均晶疇尺寸</div><div id="qc-size" class="v text-teal">42 μm</div></div>
+                        <div class="qc-card"><div class="k">表面覆蓋率</div><div id="qc-cov" class="v text-sky">74%</div></div>
+                        <div class="qc-card"><div class="k">主導層數</div><div id="qc-dom" class="v text-emerald">1L 單層</div></div>
+                        <div class="qc-card"><div class="k">雷射點 Δk</div><div id="qc-dk" class="v text-amber">19.0 cm⁻¹</div></div>
+                        <div class="qc-card"><div class="k">雷射點判定</div><div id="qc-spot" class="v text-emerald">1L 單層</div></div>
+                    </div>
+                    <div id="qc-diag" class="diag-box">製程診斷：目前配方位於最佳單層生長窗口，晶疇邊緣銳利且結晶度優良。</div>
+                </div>
+
+                <!-- 分頁 2 & 3：時序圖 / Arrhenius -->
+                <div id="panel-mon" class="hidden">
+                    <div class="canvas-box box-mon">
+                        <canvas id="monitorCanvas" width="640" height="320"></canvas>
+                    </div>
+                </div>
+
+                <!-- CVD 原理：對應課程講義 CH10 -->
+                <div id="panel-theory" class="hidden">
+                    <div id="theory-steps" class="theory-steps"></div>
+                    <div class="canvas-box box-theory"><canvas id="theoryCanvas" width="640" height="250"></canvas></div>
+                    <div id="theory-desc" class="diag-box"></div>
+                    <div class="sop-box" style="margin-top:9px;overflow-x:auto;">
+                        <h4>反應器類型比較</h4>
+                        <table class="sop-table">
+                            <thead><tr><th>類型</th><th>操作壓力</th><th>特色</th><th>講義中的應用</th></tr></thead>
+                            <tbody>
+                                <tr><td>APCVD</td><td>常壓</td><td>製程區兩側以 N₂ 緩衝隔離；低表面遷移率時易產生懸突</td><td>SiH₄ + O₂ 氧化矽</td></tr>
+                                <tr><td>LPCVD</td><td>0.1–1 Torr</td><td>類似氧化爐管，三段加熱，晶圓置於中央恆溫區</td><td>Si₃N₄（STI 硬遮罩、CMP 停止層）</td></tr>
+                                <tr><td>PECVD</td><td>1–10 Torr</td><td>電漿協助反應，約 400°C 即可沉積，適合已有金屬導線的晶圓</td><td>ILD 氧化矽、鈍化層 SiN</td></tr>
+                                <tr><td>HDP-CVD</td><td>數 mTorr</td><td>高密度電漿，邊沉積邊以離子轟擊削角，由下而上填溝</td><td>STI、ILD 溝槽填充</td></tr>
+                                <tr><td>ALD</td><td>—</td><td>兩種前驅物交替脈衝與吹掃，每循環沉積一個分子層</td><td>HfO₂ 高介電閘極、DRAM 電容</td></tr>
+                                <tr style="background:rgba(45,212,191,0.08);"><td class="text-teal">本頁 MoS₂ 爐管</td><td>常壓 Ar</td><td>熱壁水平管、固態粉末前驅物，靠熱能驅動反應</td><td>二維材料單層成長（課外延伸）</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 階梯覆蓋與溝槽填充：對應課程講義 CH10 10.2.3 -->
+                <div id="panel-gap" class="hidden">
+                    <div class="mini-btn-group" style="margin-bottom:8px;">
+                        <button class="mini-btn" onclick="gapPreset('dep',2,0.1,false,90)">懸突與孔洞</button>
+                        <button class="mini-btn" onclick="gapPreset('dep',2,1,false,90)">高遷移率填滿</button>
+                        <button class="mini-btn" onclick="gapPreset('dep',1.5,0.7,false,80)">斜壁加大到達角</button>
+                        <button class="mini-btn" onclick="gapPreset('ded',1,0.7,false,90)">回蝕救援</button>
+                        <button class="mini-btn" onclick="gapPreset('hdp',3,0.1,true,90)">HDP 由下而上</button>
+                    </div>
+                    <div class="seg-ctrl" style="grid-template-columns:repeat(3,1fr);">
+                        <button id="gap-m-dep" class="seg-btn" onclick="setGap('mode','dep')">單次沉積</button>
+                        <button id="gap-m-ded" class="seg-btn" onclick="setGap('mode','ded')">沉積／回蝕／沉積</button>
+                        <button id="gap-m-hdp" class="seg-btn" onclick="setGap('mode','hdp')">HDP-CVD</button>
+                    </div>
+                    <div class="gap-ctrls">
+                        <label><span>深寬比 h/w <b id="gap-ar-v" class="text-teal"></b></span><input type="range" id="gap-ar" min="0.8" max="4" step="0.1" oninput="setGap('ar',this.value)"></label>
+                        <label><span>表面遷移率 <b id="gap-mob-v" class="text-teal"></b></span><input type="range" id="gap-mob" min="0" max="1" step="0.05" oninput="setGap('mob',this.value)"></label>
+                        <label><span>側壁角度 <b id="gap-angle-v" class="text-teal"></b></span><input type="range" id="gap-angle" min="80" max="90" step="1" oninput="setGap('angle',this.value)"></label>
+                        <div class="seg-ctrl" style="margin:0;"><button id="gap-p-hi" class="seg-btn" onclick="setGap('lowP',false)">高壓 (APCVD)</button><button id="gap-p-lo" class="seg-btn" onclick="setGap('lowP',true)">低壓 (LPCVD)</button></div>
+                    </div>
+                    <div class="canvas-box box-gap"><canvas id="gapCanvas" width="640" height="330"></canvas></div>
+                    <div class="qc-grid">
+                        <div class="qc-card"><div class="k">側壁覆蓋 b/a</div><div id="gap-side" class="v text-teal">--</div></div>
+                        <div class="qc-card"><div class="k">底部覆蓋 d/a</div><div id="gap-bot" class="v text-sky">--</div></div>
+                        <div class="qc-card"><div class="k">保形性 b/c</div><div id="gap-conf" class="v text-emerald">--</div></div>
+                        <div class="qc-card"><div class="k">懸突 (c−b)/b</div><div id="gap-over" class="v text-amber">--</div></div>
+                        <div class="qc-card"><div class="k">填溝結果</div><div id="gap-void" class="v text-sky">--</div></div>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;">
+                        <button id="gap-play" class="btn btn-primary" style="white-space:nowrap;" onclick="toggleGapPlay()">❚❚ 暫停</button>
+                        <div id="gap-desc" class="diag-box" style="margin-top:0;flex:1;"></div>
+                    </div>
+                </div>
+
+                <!-- 文獻實作對照與裝載 SOP -->
+                <div id="panel-sop" class="hidden sop-scroll">
+                    <div class="sop-box">
+                        <h4>一、為什麼是「同一批反應前、室溫逐舟依序放入」而非一次同舟？</h4>
+                        <ul>
+                            <li><b>物理操作順序（由深到淺）</b>：水平管狀爐石英管內徑僅 1–2 吋，實驗人員在室溫下打開上游 KF 法蘭，使用細長石英推桿先將最深處的「下游晶圓載台」推入定位並抽回推桿，再推入中心區的「MoO₃ 瓷舟」，最後才推入最靠近爐口的「上游硫粉石英舟」。如此才不會在推入時撞翻前方瓷舟。取片時順序相反，由淺到深。</li>
+                            <li><b>面朝下 (Face-down) 例外</b>：若採用 Lee et al. (2012) 的面朝下架高法，會先在爐外將晶圓架高 3 mm 覆蓋於 MoO₃ 舟上，一起推入 Zone 2 中心，再推入上游硫粉舟。</li>
+                            <li><b>磁力拖曳進硫 (Magnetic Sliding)</b>：部分高階實驗室會在室溫先把硫舟放於爐外冷區，待 Zone 2 升溫達標瞬間再用管外磁鐵將硫舟滑入 Zone 1，徹底避免升溫期間硫氣提早洩漏導致 MoO₃ 源頭硫化中毒。</li>
+                        </ul>
+                    </div>
+                    <div class="sop-box">
+                        <h4>二、兩階段氣相還原與硫化化學反應式</h4>
+                        <div style="font-family:var(--font-mono);font-size: calc(13px * var(--fs));color:#e2e8f0;line-height:1.7;">
+                            <div>① 氣相還原：<span class="text-purple">MoO₃</span> + (x/2)<span class="text-amber">S</span> → <span class="text-purple">MoO₃₋ₓ</span> + (x/2)SO₂↑</div>
+                            <div>② 表面硫化：<span class="text-purple">MoO₃₋ₓ</span> + ((7-x)/2)<span class="text-amber">S</span> → <span class="text-teal"><b>MoS₂(s)</b></span> + ((3-x)/2)SO₂↑</div>
+                            <div style="color:var(--teal);border-top:1px solid var(--border-subtle);padding-top:4px;margin-top:4px;">總反應：2 MoO₃(g) + 7 S(g) → 2 MoS₂(s) + 3 SO₂(g)↑</div>
+                            <div style="color:var(--sky);font-size: calc(12.5px * var(--fs));">* 加入 NaCl 鹽類助熔劑可生成揮發性 MoO₂Cl₂ 中間體，大幅降低熔點並放大單晶尺寸。</div>
+                        </div>
+                    </div>
+                    <div class="sop-box">
+                        <h4>三、經典論文實測參數對照表</h4>
+                        <div style="overflow-x:auto;"><table class="sop-table">
+                            <thead>
+                                <tr><th>文獻來源</th><th>MoO₃ / S 用量</th><th>雙區溫度</th><th>保溫時間</th><th>裝載與特色</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Lee et al. (Adv. Mater. 2012)</td><td>0.4 g / 0.8 g</td><td>650°C（15°C/min 升溫）</td><td>15 min</td><td>N₂ 常壓、基板面朝下置於 MoO₃ 上方；以 rGO / PTAS / PTCDA 前處理促進成核</td></tr>
+                                <tr><td>Wang et al. (Chem. Mater. 2014) <span class="text-amber">※</span></td><td>2–10 mg / 200–500 mg</td><td>750°C / 200°C</td><td>5–15 min</td><td>硫源與 MoO₃ 分置不同爐體；局部 Mo:S 比例改變使晶形由三角形變為六角形</td></tr>
+                                <tr><td>NaCl 輔助生長 (Nanomaterials 2022, 12, 2913)</td><td>5 mg / 100 mg（另加 NaCl 25 mg）</td><td>700–900°C / 150–180°C</td><td>30 min</td><td>Ar 120 sccm、限域空間；單層最佳約 780°C，晶疇邊長 >200 μm</td></tr>
+                            </tbody>
+                        </table></div>
+                        <div style="margin-top:6px;color:var(--text-muted);">Lee et al. 與 NaCl 輔助生長兩列已對照論文 (arXiv:1202.5458、PMC9434612)。<span class="text-amber">※</span> 這一列只核對到摘要，用量、溫度與時間為底版原有數值，引用前請先查證。</div>
+                        <div style="margin-top:4px;color:var(--text-muted);">本頁的 S:Mo 等效比、晶疇尺寸、覆蓋率與層數由教學用半經驗公式估算，用來呈現趨勢，不能當作實驗預測值。</div>
+                    </div>
+                </div>
+
+                <div class="footer-note">
+                    <span id="mon-footer">點擊左側 OM 顯微影像任意位置，即可移動 532 nm 綠色雷射點量測局部層數與缺陷！</span>
+                    <span class="text-sky" style="font-family:var(--font-mono);">Zone 1 ↔ Zone 2: <b id="lbl-sdist-foot">22 cm</b></span>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * MoS2 水平雙溫區管狀爐 CVD 精準製程模擬器 - 核心物理與渲染引擎
+ * ============================================================================
+ */
+
+// 畫布文字大小：一般模式略放大，投影模式再放大
+let bigText = false;
+function fpx(n) { return Math.round((n + (n < 11 ? 2 : 1.5)) * (bigText ? 1.25 : 1)); }
+function toggleProjector() {
+    bigText = !bigText;
+    document.documentElement.classList.toggle('projector', bigText);
+    document.getElementById('btn-projector').textContent = bigText ? '結束投影模式' : '🖥 投影模式';
+    requestAnimationFrame(() => { resizeAllVisible(); setTab(state.activeTab); });
+}
+
+const STAGE_META = [
+    { id: 1, short: '1. 逐舟裝載', title: '階段 1：室溫開法蘭・由深到淺逐舟依序裝載', eq: 'Load: 晶圓 → MoO₃ → S舟 → 鎖緊 KF 法蘭' },
+    { id: 2, short: '2. 吹掃除氣', title: '階段 2：高流量 Ar 吹掃除氧除水 (Purge)', eq: 'Purge: Ar 500 sccm | Remove O₂ / H₂O' },
+    { id: 3, short: '3. 反應升溫', title: '階段 3：Zone 2 高溫反應區程式升溫 (Ramp)', eq: 'Zone 2 Ramp: 90°C → Target °C' },
+    { id: 4, short: '4. 供硫傳輸', title: '階段 4：Zone 1 硫源汽化與跨區氣相傳輸', eq: 'MoO₃ + (x/2)S → MoO₃₋ₓ + (x/2)SO₂↑' },
+    { id: 5, short: '5. 成核生長', title: '階段 5：恆溫反應・邊界層擴散與晶疇成核', eq: 'Boundary Layer Diffusion → Nucleation' },
+    { id: 6, short: '6. 擴張合併', title: '階段 6：恆溫後期・晶疇橫向擴張與厚度演化', eq: '2 MoO₃ + 7 S → 2 MoS₂(s) + 3 SO₂(g)↑' },
+    { id: 7, short: '7. 降溫冷卻', title: '階段 7：停止加熱・冷卻降溫與高流量沖洗', eq: 'Cooling + Ar 500 sccm Flush' },
+    { id: 8, short: '8. 取片檢測', title: '階段 8：室溫開法蘭拉出晶圓・OM/Raman/PL 檢測', eq: '532 nm Raman: Δk = ω(A₁g) − ω(E¹₂g)' }
+];
+
+// 核心系統狀態
+const state = {
+    // 使用者可調參數
+    moMass: 3.0,        // 0.5 - 30.0 mg
+    sMass: 300,         // 50 - 1000 mg
+    z2Temp: 750,        // 600 - 850 °C
+    z1Temp: 190,        // 140 - 260 °C
+    rampRate: 20,       // 10 - 35 °C/min
+    holdTime: 10,       // 1 - 30 min
+    purgeTime: 15,      // 5 - 30 min
+    coolMode: 'quench', // 'quench' | 'natural'
+    subConfig: 'downstream', // 'downstream' | 'facedown'
+    waferDist: 2.5,     // 1.0 - 8.0 cm
+    sMoDist: 22,        // 15 - 35 cm
+    arFlow: 80,         // 20 - 300 sccm
+    ptas: true,
+    nacl: false,
+    magnetic: false,
+
+    // 播放與真實分鐘時間軸
+    curMin: 0.0,
+    totalMin: 76.2,
+    stageBounds: [],    // 8 個階段的起迄分鐘 [{start, end, dur}, ...]
+    currentStage: 1,
+    stageLocalP: 0,
+    isPlaying: true,
+    speed: 1.0,
+    animTime: 0,
+
+    // 即時物理量
+    curZ1: 25,
+    curZ2: 25,
+    curFlow: 0,
+
+    // 視圖狀態
+    microMode: 'top',
+    meetMode: 'mixed',  // 晶疇相遇：'mixed' 多數併合、少數重疊 | 'stack' 重疊堆疊 | 'merge' 晶界併合
+    activeTab: 'char',  // 預設開啟 OM & Raman/PL
+    charView: 'final',  // 'final' | 'live'
+    specMode: 'raman',  // 'raman' | 'pl'
+    laserX: 0.5,
+    laserY: 0.5,
+
+    // 物理模型計算結果
+    physics: {},
+    domains: [],
+    defects: [],
+    macroParticles: [],
+    impurities: [],
+    microParticles: []
+};
+
+// Canvas 參照
+const gapCanvas = document.getElementById('gapCanvas');
+const gapCtx = gapCanvas.getContext('2d');
+const theoryCanvas = document.getElementById('theoryCanvas');
+const theoryCtx = theoryCanvas.getContext('2d');
+const macroCanvas = document.getElementById('macroCanvas');
+const macroCtx = macroCanvas.getContext('2d');
+const microCanvas = document.getElementById('microCanvas');
+const microCtx = microCanvas.getContext('2d');
+const monitorCanvas = document.getElementById('monitorCanvas');
+const monitorCtx = monitorCanvas.getContext('2d');
+const omCanvas = document.getElementById('om-canvas');
+const omCtx = omCanvas.getContext('2d');
+const ramanCanvas = document.getElementById('raman-canvas');
+const ramanCtx = ramanCanvas.getContext('2d');
+
+/**
+ * 強健的 Canvas 尺寸調整函式：絕不在隱藏分頁時歸零
+ */
+function resizeCanvas(canvas, fallbackW, fallbackH) {
+    if (!canvas) return { w: fallbackW, h: fallbackH };
+    const parent = canvas.parentElement;
+    const cw = parent ? parent.clientWidth : 0;
+    const ch = parent ? parent.clientHeight : 0;
+    if (cw <= 20 || ch <= 20) {
+        return { w: canvas._logicalW || fallbackW, h: canvas._logicalH || fallbackH };
+    }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(cw * dpr);
+    const targetH = Math.round(ch * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+    }
+    canvas._logicalW = cw;
+    canvas._logicalH = ch;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w: cw, h: ch };
+}
+
+function resizeAllVisible() {
+    resizeCanvas(macroCanvas, 1000, 300);
+    resizeCanvas(microCanvas, 460, 320);
+    if (state.activeTab === 'char') {
+        resizeCanvas(omCanvas, 280, 240);
+        resizeCanvas(ramanCanvas, 380, 240);
+    } else if (state.activeTab === 'recipe' || state.activeTab === 'arrhenius') {
+        resizeCanvas(monitorCanvas, 620, 320);
+    } else if (state.activeTab === 'theory') {
+        resizeCanvas(theoryCanvas, 620, 250);
+    } else if (state.activeTab === 'gap') {
+        resizeCanvas(gapCanvas, 620, 330);
+    }
+}
+
+/**
+ * 依據使用者參數計算真實 8 階段分鐘時間表
+ */
+function recalcSchedule() {
+    const d1 = 3.0; // 室溫逐舟裝載
+    const d2 = state.purgeTime;
+    const d3 = Math.max(5.0, (state.z2Temp - 90) / state.rampRate);
+    const d4 = 4.0; // 硫源汽化與傳輸
+    const d5 = state.holdTime * 0.5;
+    const d6 = state.holdTime * 0.5;
+    const d7 = state.coolMode === 'quench' ? 6.0 : 25.0;
+    const d8 = 3.0; // 室溫取片檢測
+
+    const durs = [d1, d2, d3, d4, d5, d6, d7, d8];
+    let acc = 0;
+    state.stageBounds = durs.map(dur => {
+        const b = { start: acc, end: acc + dur, dur };
+        acc += dur;
+        return b;
+    });
+    const oldTotal = state.totalMin || acc;
+    state.totalMin = acc;
+    // 保持相對進度比例不跳動
+    state.curMin = Math.min(acc - 0.01, (state.curMin / oldTotal) * acc);
+
+    // 更新按鈕分鐘標示
+    STAGE_META.forEach((m, idx) => {
+        const el = document.getElementById(`st-min-${m.id}`);
+        if (el) el.textContent = `${durs[idx].toFixed(1)}m`;
+    });
+}
+
+/**
+ * 核心物理模型：依據所有實驗參數計算 S:Mo 氣相比、形貌、尺寸、層數與缺陷
+ */
+// Ar 流量：太低時前驅物輸送不足，太高時硫蒸氣被稀釋。最佳值取自 PMC6025258 (成核密度在 160 sccm 最高)，實際數值隨爐管而異
+const AR_OPT = 160;
+const arTransport = f => Math.sqrt((f / AR_OPT) * Math.exp(1 - f / AR_OPT));
+function recalcPhysicsAndDomains() {
+    // 1. 氣相等效 S:Mo 莫耳比 (考慮質量、Zone 1 硫蒸發率、Zone 2 MoO3 昇華率與 NaCl 助熔)
+    const sEvapFactor = Math.max(0.25, (state.z1Temp - 115) / 75);
+    const moSublFactor = Math.max(0.35, (state.z2Temp - 560) / 190) * (state.nacl ? 1.35 : 1.0);
+    const rawMolar = (state.sMass / 32.06) / (state.moMass / 143.94); // 固相莫耳比
+    const sTransport = Math.pow(22 / state.sMoDist, 0.35); // 硫舟越遠，抵達反應區的硫越少
+    const sDilute = 1 / (1 + Math.max(0, state.arFlow - AR_OPT) / 200); // 載氣過大時硫蒸氣被稀釋
+    const vaporRatio = (rawMolar * 0.062 * sEvapFactor * sTransport * sDilute) / moSublFactor;
+
+    // 硫過量：以 300 mg、190°C 為 1，超過 1.5 倍後 MoO₃ 粉表面被硫化，鉬供應下降
+    const sFlux = (state.sMass / 300) * sEvapFactor * sTransport * sDilute;
+    const sExcess = Math.min(0.55, Math.max(0, sFlux - 1.5) * 0.3) * (state.magnetic ? 0.5 : 1);
+
+    // 源頭硫化中毒：升溫期間硫提早抵達，MoO₃ 粉表面先硫化而降低昇華量
+    // 舟距過近、升溫過慢會加重；磁力拖曳進硫可避免
+    const poison = state.magnetic ? 0 : Math.min(0.6, (0.04 + Math.max(0, 20 - state.sMoDist) * 0.08) * Math.sqrt(20 / state.rampRate));
+
+    // 供硫由多到少：正三角形、截角三角形、六邊形，最後析出 MoO₂ (分界值為示意)
+    let morphCode = 4; // 4:銳利正三角, 2:截角三角, 3:正六邊形, 1:缺硫/MoO2雜相
+    let morphText = '富硫環境 → 銳利正三角形單晶';
+    if (vaporRatio >= 18) {
+        morphCode = 4;
+    } else if (vaporRatio >= 10) {
+        morphCode = 2;
+        morphText = '供硫略少 → 截角三角形（兩種邊緣開始並存）';
+    } else if (vaporRatio >= 5.5) {
+        morphCode = 3;
+        morphText = '供硫偏少 → 六邊形單晶（兩種邊緣生長速率相近）';
+    } else {
+        morphCode = 1;
+        morphText = '嚴重缺硫 → 截角小晶 + 菱形 MoO₂ 雜相';
+    }
+
+    // 2. 局部 Mo 前驅物通量 (受 MoO3 質量、間距、載氣與 NaCl 影響)
+    const distFactor = state.subConfig === 'facedown'
+        ? 1.12
+        : Math.max(0.25, 2.5 / Math.pow(state.waferDist, 0.85));
+    const flux = (state.moMass / 3.0) * distFactor * moSublFactor * (arTransport(state.arFlow) / arTransport(80)) * (1 - poison) * (1 - sExcess);
+
+    // 3. 成核密度與單晶尺寸 (μm)
+    const tempMob = (state.z2Temp - 600) / 250; // 0 ~ 1
+    let count = Math.round((22 - tempMob * 9) * Math.pow(flux, 0.42));
+    if (state.ptas) count = Math.round(count * 1.25);
+    if (state.nacl) count = Math.round(count * 0.78); // NaCl 放大單晶
+    count = Math.max(6, Math.min(46, count));
+
+    const holdFactor = Math.pow(state.holdTime / 10, 0.62);
+    const naclSizeBoost = state.nacl ? 1.55 : 1.0;
+    const sLimit = Math.min(1, Math.pow(vaporRatio / 5.5, 0.4)) * Math.min(1, Math.pow(Math.max(5.5, vaporRatio) / 18, 0.1)); // 缺硫時晶疇長不大
+    const avgSizeUm = Math.round(Math.max(8, Math.min(180, sLimit * (28 + tempMob * 26) * holdFactor * naclSizeBoost * Math.min(1.35, Math.pow(flux, 0.22)))));
+
+    // 4. 層數判定 (過量 MoO3、過近間距、過長保溫或自然慢冷易產生 2L/3L)
+    const multiScore = flux * Math.pow(state.holdTime / 10, 0.55) * (state.coolMode === 'natural' ? 1.18 : 1.0);
+    let dominantLayer = '1L 單層';
+    let multiProb = 0.08;
+    if (vaporRatio < 5.5) { dominantLayer = 'MoS₂ + MoO₂'; multiProb = 0.25; }
+    else if (multiScore > 2.3) { dominantLayer = '3L+ 多層厚膜'; multiProb = 0.85; }
+    else if (multiScore > 1.45) { dominantLayer = '1L/2L 混層'; multiProb = 0.45; }
+
+    // 5. 氧化缺陷 (吹掃 < 8 min)
+    const oxDefectLevel = state.purgeTime < 8 ? (8 - state.purgeTime) / 3 : 0;
+
+    // 6. 估算表面覆蓋率 (%)
+    const covEst = Math.min(100, Math.round(count * Math.pow(avgSizeUm / 32, 1.45) * 1.34));
+
+    state.physics = { vaporRatio, morphCode, morphText, flux, avgSizeUm, covEst, dominantLayer, multiProb, oxDefectLevel, poison, sExcess, diag: '' };
+
+    // 更新左側與 HUD 顯示
+    document.getElementById('lbl-smo-ratio').textContent = `S:Mo ≈ ${vaporRatio.toFixed(1)} : 1`;
+    document.getElementById('lbl-smo-morph').textContent = morphText;
+    document.getElementById('hud-ratio').textContent = `${vaporRatio.toFixed(0)}:1`;
+    document.getElementById('lbl-sdist-foot').textContent = `${state.sMoDist} cm`;
+
+    // 生成確定性晶疇分佈：座標與半徑皆以「視野邊長 = 1」為單位
+    const list = [];
+    const jitter = state.ptas ? 0.03 : 0.075; // PTAS 使成核點分佈較均勻
+    for (let i = 0; i < count; i++) {
+        const hash = Math.abs(Math.sin((i + 1) * 12.9898) * 43758.5453) % 1;
+        const hash2 = Math.abs(Math.sin((i + 1) * 78.233) * 12543.123) % 1;
+        const nx = Math.max(0.01, Math.min(0.99, (0.5 + (i + 1) * 0.7548777) % 1 + Math.sin(i * 11.7) * jitter));
+        const ny = Math.max(0.01, Math.min(0.99, (0.5 + (i + 1) * 0.5698403) % 1 + Math.cos(i * 13.1) * jitter));
+
+        // 決定局部層數與是否為 MoO2 雜相
+        let type = 'mos2';
+        let layers = 1;
+        if (vaporRatio < 5.5 && hash < 0.38) {
+            type = 'moo2';
+            layers = 0;
+        } else if (hash < multiProb * 0.45 && multiScore > 1.8) {
+            layers = 3;
+        } else if (hash < multiProb) {
+            layers = 2;
+        }
+        // SiO₂ 為非晶基板，晶疇取向隨機
+        list.push({ nx, ny, type, layers, angle: hash2 * Math.PI * 2, rel: 0.78 + hash * 0.42, normR: 0 });
+    }
+    state.domains = list;
+
+    // 二分搜尋晶疇半徑，使畫面實際覆蓋率等於模型估算值
+    let lo = 0.005, hi = 1.5;
+    for (let k = 0; k < 22; k++) {
+        const mid = (lo + hi) / 2;
+        list.forEach(d => { d.normR = mid * d.rel; });
+        if (fieldCoverage(1) * 100 < covEst - 0.05) lo = mid; else hi = mid;
+    }
+    // 由平均晶疇邊長反推視野寬度，供比例尺使用
+    state.fovUm = avgSizeUm / (Math.sqrt(3) * hi);
+
+    layerCache.g = -1;
+    assignClimbers();
+
+    // 重疊堆疊時，重疊面積過半即不再是單層膜，主導層數依實際堆疊更新
+    if (state.meetMode === 'stack' && ['1L 單層', '1L/2L 混層'].includes(dominantLayer)) {
+        const fs = fieldStats(1), p = state.physics;
+        if (fs.three > 0.5 * fs.total) p.dominantLayer = '3L+ 多層厚膜';
+        else if (fs.over > 0.4 * fs.total) p.dominantLayer = '1L/2L 混層';
+    }
+    state.physics.diag = diagnose(multiScore);
+    pickCutLine();
+    updateMeetUI();
+
+    // 氧化點缺陷
+    state.defects = [];
+    if (oxDefectLevel > 0) {
+        const dCount = Math.round(14 * oxDefectLevel);
+        for (let i = 0; i < dCount; i++) {
+            state.defects.push({
+                nx: 0.1 + ((i * 0.37) % 0.8),
+                ny: 0.12 + ((i * 0.53) % 0.76),
+                r: 2 + (i % 3)
+            });
+        }
+    }
+
+    if (state.animTime === 0) aimLaser();
+}
+
+// ============================================================================
+// 晶疇幾何：每個晶疇都保持完整晶形；相遇時可重疊堆疊，或在同一層併合成晶界
+// ============================================================================
+// 混合模式：多數晶疇在同一層併合，少數 (climb) 爬到鄰近晶疇上形成雙層；多層厚膜則全部堆疊
+function effMode() { return state.meetMode === 'mixed' && state.physics.dominantLayer.startsWith('3L') ? 'stack' : state.meetMode; }
+function assignClimbers() {
+    state.domains.forEach(d => { d.climb = false; });
+    if (effMode() !== 'mixed') return;
+    const budget = state.physics.dominantLayer.startsWith('1L/2L') ? 0.45 : 0.12; // 重疊面積佔覆蓋面積的上限
+    const cand = state.domains.filter(d => d.type === 'mos2');
+    let left = Math.floor(cand.length / 2), best = 0;
+    // 與鄰片重疊最多的優先爬升，使少數重疊在畫面上看得出來
+    const solo = new Map(cand.map(d => { d.climb = true; const v = fieldStats(1).over; d.climb = false; return [d, v]; }));
+    const cap = budget * fieldStats(1).total;
+    for (const d of cand.filter(d => solo.get(d) > 0.0005 && solo.get(d) <= cap).sort((a, b) => solo.get(b) - solo.get(a))) {
+        if (!left) break;
+        d.climb = true;
+        const f = fieldStats(1);
+        if (f.over > budget * f.total || f.over <= best) d.climb = false; else { left--; best = f.over; }
+    }
+}
+// 製程診斷：依最終的層數、晶形與覆蓋率給建議，由最嚴重的問題開始判斷
+function diagnose(multiScore) {
+    const p = state.physics, dom = p.dominantLayer, lowS = p.vaporRatio < 5.5;
+    if (p.oxDefectLevel > 0) return `⚠️ 警告：吹掃時間僅 ${state.purgeTime} min (< 8 min)，管內殘留 O₂/H₂O 導致晶疇表面出現氧化蝕刻點缺陷，建議調高至 15 min。`
+        + (lowS ? ' 同時供硫嚴重不足 (S:Mo < 5.5)，析出 MoO₂ 雜相，建議增加硫粉或提高 Zone 1 溫度。' : '');
+    if (lowS) return '⚠️ 供硫嚴重不足 (S:Mo < 5.5)，MoO₃ 無法完全硫化而析出菱形 MoO₂ 雜相！建議增加硫粉至 250–400 mg 或提高 Zone 1 溫度。';
+    if (multiScore > 2.3) return '⚠️ MoO₃ 通量過高或保溫時間過長，造成嚴重二次成核與多層厚膜！建議將 MoO₃ 降至 2–4 mg、拉大間距至 2.5 cm 或縮短保溫時間。';
+    if (state.meetMode === 'stack' && !dom.startsWith('1L 單層')) {
+        const f = fieldStats(1);
+        if (f.over > 0.4 * f.total) return `⚠️ 晶疇大量互相重疊（約 ${Math.round(f.over / f.total * 100)}% 為雙層以上），不是連續單層膜。實際薄膜多以晶界併合為主，可切換為「混合」或「晶界併合」檢視。`;
+    }
+    if (dom.startsWith('1L/2L')) return `⚠️ 已超出單層生長窗口：保溫 ${state.holdTime} min 下鉬供應偏多，部分區域長出第二層。想維持單層，可縮短保溫、減少 MoO₃ 或拉大間距`
+        + (state.coolMode === 'natural' ? '，並改用快速降溫。' : '。');
+    if (p.poison > 0.25) return `⚠️ 硫舟距 MoO₃ 僅 ${state.sMoDist} cm，升溫期間硫提早抵達，MoO₃ 粉表面先被硫化（源頭中毒），有效鉬通量約降低 ${Math.round(p.poison * 100)}%。建議拉開至 20 cm 以上，或開啟磁力拖曳進硫。`;
+    if (p.sExcess > 0.1) return `⚠️ 硫過量：MoO₃ 粉表面被硫化，鉬供應約降低 ${Math.round(p.sExcess * 100)}%，成核變少、晶疇變小。建議減少硫粉或降低 Zone 1 溫度。`;
+    if (state.arFlow > 200) return `ℹ️ Ar 流量 ${state.arFlow} sccm 偏高，硫蒸氣被稀釋（目前 S:Mo ≈ ${p.vaporRatio.toFixed(0)}）。建議降至 80–160 sccm。`;
+    if (state.arFlow < 50) return `ℹ️ Ar 流量 ${state.arFlow} sccm 偏低，前驅物輸送不足，覆蓋率下降。建議提高至 80–160 sccm。`;
+    if (p.covEst >= 92) return '✅ 晶疇已合併成大面積連續單層 MoS₂ 薄膜，適合元件陣列製作。';
+    if (p.covEst < 15) return 'ℹ️ 覆蓋率偏低（稀疏小晶），可適當縮短 MoO₃–晶圓間距、開啟 PTAS 或延長保溫時間。';
+    if (p.morphCode !== 4) return `ℹ️ 仍為單層，但供硫不夠充足，晶形為${p.morphCode === 2 ? '截角三角形' : '六邊形'}。想得到銳利三角形，可增加硫粉或提高 Zone 1 溫度。`;
+    return '目前配方位於最佳單層生長窗口，晶疇邊緣銳利、結晶品質優良。';
+}
+function crystalPoly(d, r, rotAdd = 0) {
+    const pts = [], morph = state.physics.morphCode;
+    const add = (a, q) => pts.push([d.nx + Math.cos(a + d.angle + rotAdd) * q, d.ny + Math.sin(a + d.angle + rotAdd) * q]);
+    if (d.type === 'moo2') {
+        add(-Math.PI / 2, r * 0.68); add(0, r * 0.46); add(Math.PI / 2, r * 0.68); add(Math.PI, r * 0.46);
+    } else if (morph === 4) {
+        for (let k = 0; k < 3; k++) add(k * 2 * Math.PI / 3 - Math.PI / 2, r);
+    } else if (morph === 3) {
+        for (let k = 0; k < 6; k++) add(k * Math.PI / 3, r * 0.86);
+    } else {
+        for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3 - Math.PI / 2; add(a - 0.28, r * 0.9); add(a + 0.28, r * 0.9); }
+    }
+    return pts;
+}
+// 保留 ax + by <= c 的一側
+function clipHalf(poly, a, b, c) {
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+        const p = poly[i], q = poly[(i + 1) % poly.length];
+        const dp = a * p[0] + b * p[1] - c, dq = a * q[0] + b * q[1] - c;
+        if (dp <= 0) out.push(p);
+        if ((dp < 0 && dq > 0) || (dp > 0 && dq < 0)) { const t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+    }
+    return out;
+}
+function clippedPoly(d, r, rotAdd = 0, scale = 1) {
+    let poly = crystalPoly(d, r * scale, rotAdd);
+    for (const [a, b, c] of [[1, 0, 1], [-1, 0, 0], [0, 1, 1], [0, -1, 0]]) if (poly.length >= 3) poly = clipHalf(poly, a, b, c);
+    return poly;
+}
+// 兩個凸多邊形的交集 (重疊區)
+function polyIntersect(A, B) {
+    let out = A, cx = 0, cy = 0;
+    B.forEach(p => { cx += p[0] / B.length; cy += p[1] / B.length; });
+    for (let i = 0; i < B.length && out.length >= 3; i++) {
+        const p = B[i], q = B[(i + 1) % B.length];
+        let a = q[1] - p[1], b = p[0] - q[0], c = a * p[0] + b * p[1];
+        if (a * cx + b * cy > c) { a = -a; b = -b; c = -c; }
+        out = clipHalf(out, a, b, c);
+    }
+    return out;
+}
+function inPoly(p, x, y) {
+    let c = false;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+        if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+    }
+    return c;
+}
+// 逐點取樣視野：total 為被覆蓋的面積比例 (重疊處只算一次)，over 為晶疇互相重疊的面積比例
+const FIELD_N = 128, fieldBuf = new Uint8Array(FIELD_N * FIELD_N); // 低 6 位元計數，64: 併合層, 128: 爬升層
+function fieldStats(growth) {
+    const n = FIELD_N, buf = fieldBuf.fill(0), mode = effMode();
+    if (growth > 0) for (const d of state.domains) {
+        const p = clippedPoly(d, d.normR * growth);
+        if (p.length < 3) continue;
+        for (let j = 0; j < n; j++) {
+            const y = (j + 0.5) / n; let x0 = 2, x1 = -1;
+            for (let i = 0; i < p.length; i++) {
+                const a = p[i], b = p[(i + 1) % p.length];
+                if ((a[1] > y) !== (b[1] > y)) { const x = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+            }
+            for (let i = Math.max(0, Math.ceil(x0 * n - 0.5)); i < n && (i + 0.5) / n <= x1; i++) buf[j * n + i] = (buf[j * n + i] + 1) | (d.climb ? 128 : 64);
+        }
+    }
+    let total = 0, over = 0, three = 0;
+    for (const v of buf) {
+        if (!v) continue;
+        total++;
+        if (mode === 'stack') { if ((v & 63) > 1) over++; if ((v & 63) > 2) three++; }
+        else if (mode === 'mixed' && v >= 192) over++;
+    }
+    return { total: total / buf.length, over: over / buf.length, three: three / buf.length };
+}
+function fieldCoverage(growth) { return fieldStats(growth).total; }
+// 每個晶疇由下而上的各層多邊形
+function domainLayers(d, growth) {
+    const r = d.normR * growth, out = [clippedPoly(d, r)];
+    if (d.type === 'mos2' && d.layers >= 2 && growth > 0.45) out.push(clippedPoly(d, r, Math.PI / 3, 0.48));
+    if (d.type === 'mos2' && d.layers >= 3 && growth > 0.7) out.push(clippedPoly(d, r, 0, 0.24));
+    return out;
+}
+const layerCache = { g: -1, items: [] };
+function cachedLayers(growth) {
+    if (layerCache.g !== growth || layerCache.of !== state.domains) { layerCache.g = growth; layerCache.of = state.domains; layerCache.items = state.domains.map(d => ({ d, polys: domainLayers(d, growth).filter(p => p.length >= 3) })); }
+    return layerCache.items;
+}
+// 某一點由下而上的各層分別屬於哪個晶疇 (俯視圖、側面剖面與光譜判讀共用)
+function stackAt(x, y, growth) {
+    const mode = effMode(), out = [];
+    let base = null, climb = null, extra = [];
+    for (const { d, polys } of cachedLayers(growth)) {
+        let hit = 0;
+        for (const p of polys) if (inPoly(p, x, y)) hit++;
+        if (!hit) continue;
+        if (d.type === 'moo2') return { moo2: true, sheets: [] };
+        const own = Array(hit - 1).fill(d);
+        if (mode === 'stack') { out.push(d, ...own); continue; }
+        if (d.climb) climb = d; else base = d;
+        if (own.length > extra.length) extra = own;
+    }
+    return { moo2: false, sheets: mode === 'stack' ? out : [base, climb, ...extra].filter(Boolean) };
+}
+function layersAt(x, y, growth) {
+    const s = stackAt(x, y, growth);
+    return s.moo2 ? { kind: 'moo2', layer: 0 } : s.sheets.length ? { kind: 'mos2', layer: s.sheets.length } : { kind: 'bare', layer: 0 };
+}
+// 選一條最能代表目前薄膜的水平剖面線：線上覆蓋率接近整體，並切到重疊區或晶界
+function pickCutLine() {
+    const f = fieldStats(1), n = 30, want = effMode();
+    let best = -1e9; // 每欄約等於剖面圖的一欄原子
+    for (let k = 0; k <= 24; k++) {
+        const y = 0.26 + k * 0.02;
+        let cov = 0, over = 0, gb = 0, prev = null;
+        for (let i = 0; i < n; i++) {
+            const s = stackAt((i + 0.5) / n, y, 1), b = s.sheets[0] || null;
+            if (b || s.moo2) cov++;
+            if (s.sheets.length > 1 && s.sheets[1] !== b) over++;
+            if (b && prev && b !== prev) gb++;
+            prev = b;
+        }
+        const score = -Math.abs(cov / n - f.total) * 2 - Math.abs(over / n - f.over) + (want !== 'merge' ? 0.5 * Math.min(over, 4) : 0) + (want !== 'stack' && gb ? 0.5 : 0);
+        if (score > best) { best = score; state.cutY = y; }
+    }
+}
+// 晶疇繪製 (俯視圖與 OM 共用)
+function drawDomains(ctx, m, growth, C) {
+    const items = state.domains.map(d => ({ d, polys: domainLayers(d, growth) })).filter(t => t.polys[0].length >= 3);
+    const mos2 = items.filter(t => t.d.type === 'mos2');
+    const mode = effMode();
+    if (mode !== 'stack') {
+        // 同一層併合：不透明疊畫後整體套用透明度，合併處只留下晶界線
+        const cv = ctx.canvas, k = cv.width / (cv._logicalW || cv.width);
+        const layer = (name, list, fill, line, op, mask) => {
+            const off = state[name] || (state[name] = document.createElement('canvas'));
+            off.width = cv.width; off.height = cv.height;
+            const o = off.getContext('2d');
+            o.setTransform(k, 0, 0, k, 0, 0);
+            list.forEach(t => drawPoly(o, t.polys[0], m, fill, line));
+            if (mask) { o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = op; o.drawImage(mask, 0, 0); }
+            return off;
+        };
+        const put = (img, a) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, a); ctx.drawImage(img, 0, 0); ctx.restore(); };
+        const base = layer('offBase', mos2.filter(t => !t.d.climb), C.solid, C.seam), up = mos2.filter(t => t.d.climb);
+        put(base, C.alpha * 1.25);
+        if (up.length) {
+            // 爬升的晶疇：基板上的部分仍為單層，壓在鄰近晶疇上的部分為雙層
+            put(layer('offUp', up, C.solid, C.seam, 'destination-out', base), C.alpha * 1.25);
+            put(layer('offTwo', up, '#38bdf8', null, 'destination-in', base), 0.62);
+            up.forEach(t => drawPoly(ctx, t.polys[0], m, 'rgba(0,0,0,0)', C.line));
+        }
+    } else {
+        ctx.globalAlpha = C.alpha;
+        mos2.forEach(t => drawPoly(ctx, t.polys[0], m, C.solid));
+        ctx.globalAlpha = 1;
+        // 重疊區以 2L 顏色標示，三個以上重疊則為 3L
+        const seen = [];
+        for (let i = 0; i < mos2.length; i++) for (let j = i + 1; j < mos2.length; j++) {
+            const a = mos2[i].d, b = mos2[j].d;
+            if (Math.hypot(a.nx - b.nx, a.ny - b.ny) > (a.normR + b.normR) * growth) continue;
+            const ov = polyIntersect(mos2[i].polys[0], mos2[j].polys[0]);
+            if (ov.length >= 3) seen.push({ ov, j });
+        }
+        seen.forEach(t => drawPoly(ctx, t.ov, m, C.two));
+        seen.forEach(t => { for (let k = t.j + 1; k < mos2.length; k++) { const o3 = polyIntersect(t.ov, mos2[k].polys[0]); if (o3.length >= 3) drawPoly(ctx, o3, m, C.three); } });
+        mos2.forEach(t => drawPoly(ctx, t.polys[0], m, 'rgba(0,0,0,0)', C.line)); // 每個晶疇的完整外形
+    }
+    mos2.forEach(t => { if (t.polys[1]) drawPoly(ctx, t.polys[1], m, C.two, C.line2); if (t.polys[2]) drawPoly(ctx, t.polys[2], m, C.three, C.line3); });
+    items.filter(t => t.d.type === 'moo2').forEach(t => drawPoly(ctx, t.polys[0], m, C.oxide, C.oxideLine));
+}
+function setMeetMode(mode) {
+    state.meetMode = mode;
+    updateMeetUI(); recalcPhysicsAndDomains(); aimLaser(); drawOM(); drawRamanOrPL();
+}
+function updateMeetUI() {
+    ['mixed', 'stack', 'merge'].forEach(k => document.getElementById('btn-meet-' + k).classList.toggle('active-teal', state.meetMode === k));
+    document.getElementById('meet-note').textContent = {
+        mixed: '多數晶疇在同一層接成晶界，少數疊到鄰片上，藍色為雙層。',
+        stack: '每片晶疇都互相重疊，藍色為雙層，黃色為三層以上。',
+        merge: '晶疇在同一層相接，交界線為晶界，相接處仍為單層。',
+        thick: '厚膜條件下各片持續往上堆疊，藍色為雙層，黃色為三層以上。' }[effMode() !== state.meetMode ? 'thick' : state.meetMode];
+}
+function fieldMap(w, h) { const S = Math.max(w, h); return { S, ox: (w - S) / 2, oy: (h - S) / 2 }; }
+function drawPoly(ctx, poly, m, fill, stroke) {
+    if (poly.length < 3) return;
+    ctx.beginPath();
+    poly.forEach((p, i) => { const x = m.ox + p[0] * m.S, y = m.oy + p[1] * m.S; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.2; ctx.stroke(); }
+}
+function drawScaleBar(ctx, w, h, m, color) {
+    const pxPerUm = m.S / state.fovUm;
+    const um = [1, 2, 5, 10, 20, 50, 100, 200].filter(v => v * pxPerUm <= w * 0.3).pop() || 1;
+    const len = um * pxPerUm;
+    ctx.fillStyle = 'rgba(8,14,28,0.72)'; ctx.fillRect(w - len - 18, h - 31, len + 14, 27);
+    ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(w - 11 - len, h - 10); ctx.lineTo(w - 11, h - 10); ctx.stroke();
+    ctx.fillStyle = color; ctx.font = `bold ${fpx(10)}px monospace`; ctx.textAlign = 'center';
+    ctx.fillText(`${um} μm`, w - 11 - len / 2, h - 16); ctx.textAlign = 'left';
+}
+// 雷射點對準能代表「主導層數」的晶疇
+function aimLaser() {
+    const dom = state.physics.dominantLayer;
+    const good = d => {
+        const s = layersAt(d.nx, d.ny, 1);
+        return dom.includes('MoO₂') ? s.kind === 'moo2' : dom.startsWith('3L') ? s.layer >= 3 : dom.startsWith('1L/2L') ? s.layer === 2 : s.layer === 1;
+    };
+    const scan = []; // 晶疇中心都不符合時，改找視野內最近的符合位置
+    for (let i = 3; i < 28; i++) for (let j = 3; j < 28; j++) scan.push({ nx: i / 30, ny: j / 30 });
+    const inner = d => Math.hypot(d.nx - 0.5, d.ny - 0.5);
+    const pick = state.domains.filter(good).sort((a, b) => inner(a) - inner(b))[0] || scan.filter(good).sort((a, b) => inner(a) - inner(b))[0] || state.domains[0];
+    if (pick) { state.laserX = pick.nx; state.laserY = pick.ny; }
+}
+
+function resetImpurities() {
+    state.impurities = [];
+    for (let i = 0; i < 30; i++) {
+        state.impurities.push({
+            x: 0.14 + Math.random() * 0.68,
+            y: 0.34 + Math.random() * 0.22,
+            type: i % 2 === 0 ? 'O2' : 'H2O',
+            vx: (Math.random() - 0.5) * 0.015,
+            vy: (Math.random() - 0.5) * 0.015
+        });
+    }
+}
+
+// ============================================================================
+// UI 參數雙向同步與預設配方
+// ============================================================================
+const PARAM_MAP = {
+    moMass:   { rng: 'rng-mo', num: 'num-mo', min: 0.5, max: 30 },
+    sMass:    { rng: 'rng-s', num: 'num-s', min: 50, max: 1000 },
+    z2Temp:   { rng: 'rng-z2', num: 'num-z2', min: 600, max: 850 },
+    z1Temp:   { rng: 'rng-z1', num: 'num-z1', min: 140, max: 260 },
+    rampRate: { rng: 'rng-ramp', num: 'num-ramp', min: 10, max: 35 },
+    holdTime: { rng: 'rng-hold', num: 'num-hold', min: 1, max: 30 },
+    purgeTime:{ rng: 'rng-purge', num: 'num-purge', min: 5, max: 30 },
+    waferDist:{ rng: 'rng-wdist', num: 'num-wdist', min: 1.0, max: 8.0 },
+    sMoDist:  { rng: 'rng-sdist', num: 'num-sdist', min: 15, max: 35 },
+    arFlow:   { rng: 'rng-flow', num: 'num-flow', min: 20, max: 300 }
+};
+
+function syncParam(key, rawVal) {
+    const cfg = PARAM_MAP[key];
+    if (!cfg) return;
+    let v = parseFloat(rawVal);
+    if (isNaN(v)) { document.getElementById(cfg.num).value = state[key]; return; }
+    v = Math.max(cfg.min, Math.min(cfg.max, v));
+    state[key] = v;
+    document.getElementById(cfg.rng).value = v;
+    document.getElementById(cfg.num).value = v;
+    onAnyParamChanged();
+}
+
+function setCoolMode(mode) {
+    state.coolMode = mode;
+    document.getElementById('btn-cool-quench').classList.toggle('active', mode === 'quench');
+    document.getElementById('btn-cool-natural').classList.toggle('active', mode === 'natural');
+    onAnyParamChanged();
+}
+
+function setSubConfig(cfg) {
+    state.subConfig = cfg;
+    document.getElementById('btn-cfg-down').classList.toggle('active', cfg === 'downstream');
+    document.getElementById('btn-cfg-face').classList.toggle('active', cfg === 'facedown');
+    document.getElementById('rng-wdist').disabled = (cfg === 'facedown');
+    document.getElementById('num-wdist').disabled = (cfg === 'facedown');
+    onAnyParamChanged();
+}
+
+function toggleFlag(flag) {
+    state[flag] = !state[flag];
+    const map = { ptas: 'tgl-ptas', nacl: 'tgl-nacl', magnetic: 'tgl-mag' };
+    const btn = document.getElementById(map[flag]);
+    btn.textContent = state[flag] ? 'ON' : 'OFF';
+    btn.className = 'toggle-btn' + (state[flag] ? (flag === 'magnetic' ? ' on-amber' : ' on') : '');
+    onAnyParamChanged();
+}
+
+const PRESETS = {
+    optimal1L:   { moMass: 3.0, sMass: 300, z2Temp: 750, z1Temp: 190, rampRate: 20, holdTime: 10, purgeTime: 15, coolMode: 'quench', subConfig: 'downstream', waferDist: 2.5, sMoDist: 22, arFlow: 80, ptas: true, nacl: false, magnetic: false },
+    continuous1L:{ moMass: 2.0, sMass: 300, z2Temp: 760, z1Temp: 200, rampRate: 20, holdTime: 18, purgeTime: 15, coolMode: 'quench', subConfig: 'downstream', waferDist: 3.2, sMoDist: 22, arFlow: 100, ptas: true, nacl: true, magnetic: false },
+    thickMulti:  { moMass: 18.0, sMass: 400, z2Temp: 780, z1Temp: 210, rampRate: 20, holdTime: 22, purgeTime: 15, coolMode: 'natural', subConfig: 'downstream', waferDist: 1.2, sMoDist: 20, arFlow: 60, ptas: true, nacl: false, magnetic: false },
+    lowSDefect:  { moMass: 8.0, sMass: 70, z2Temp: 720, z1Temp: 155, rampRate: 25, holdTime: 10, purgeTime: 5, coolMode: 'quench', subConfig: 'downstream', waferDist: 2.5, sMoDist: 25, arFlow: 80, ptas: false, nacl: false, magnetic: false }
+};
+// 目前參數與某組配方完全相同時，該配方按鈕反黑；改動任一參數即取消
+function updatePresetUI() {
+    Object.entries(PRESETS).forEach(([name, p]) => {
+        const on = Object.keys(p).every(k => state[k] === p[k]), b = document.getElementById('preset-' + name);
+        b.classList.toggle('selected', on); b.setAttribute('aria-pressed', on);
+    });
+}
+
+function applyPreset(name) {
+    const p = PRESETS[name];
+    if (!p) return;
+    Object.keys(PARAM_MAP).forEach(k => {
+        state[k] = p[k];
+        document.getElementById(PARAM_MAP[k].rng).value = p[k];
+        document.getElementById(PARAM_MAP[k].num).value = p[k];
+    });
+    state.ptas = p.ptas; state.nacl = p.nacl; state.magnetic = p.magnetic;
+    ['ptas', 'nacl', 'magnetic'].forEach(f => {
+        const b = document.getElementById({ ptas:'tgl-ptas', nacl:'tgl-nacl', magnetic:'tgl-mag' }[f]);
+        b.textContent = state[f] ? 'ON' : 'OFF';
+        b.className = 'toggle-btn' + (state[f] ? (f === 'magnetic' ? ' on-amber' : ' on') : '');
+    });
+    setCoolMode(p.coolMode);
+    state.meetMode = name === 'continuous1L' ? 'merge' : 'mixed'; // 連續單層膜須由晶界併合而成
+    updateMeetUI();
+    setSubConfig(p.subConfig);
+    aimLaser();
+    onAnyParamChanged();
+}
+
+function onAnyParamChanged() {
+    updatePresetUI();
+    recalcSchedule();
+    recalcPhysicsAndDomains();
+    syncStageFromTime();
+    if (state.activeTab === 'char') { drawOM(); drawRamanOrPL(); }
+    else if (state.activeTab === 'recipe' || state.activeTab === 'arrhenius') { renderMonitorCanvas(); }
+}
+
+// ============================================================================
+// 時間軸與分頁控制
+// ============================================================================
+// 各階段即時溫度與載氣流量 (HUD 與時序圖共用)
+function thermalAt(st, p) {
+    const { z1Temp: z1, z2Temp: z2, arFlow } = state;
+    if (st === 1) return [25, 25, 0];
+    if (st === 2) return [25 + 65 * p, 25 + 65 * p, 500];
+    if (st === 3) return [90 + (z1 - 90) * Math.max(0, (p - 0.55) / 0.45), 90 + (z2 - 90) * p, arFlow];
+    if (st <= 6) return [z1, z2, arFlow];
+    if (st === 7) {
+        const decay = state.coolMode === 'quench' ? Math.exp(-p * 3.4) : (1 - p * 0.88);
+        return [35 + (z1 - 35) * decay, 55 + (z2 - 55) * decay, 500];
+    }
+    return [28, 35, 0];
+}
+function syncStageFromTime() {
+    const t = state.curMin;
+    let st = 8, localP = 1;
+    for (let i = 0; i < 8; i++) {
+        const b = state.stageBounds[i];
+        if (t <= b.end || i === 7) {
+            st = i + 1;
+            localP = Math.max(0, Math.min(1, (t - b.start) / Math.max(0.01, b.dur)));
+            break;
+        }
+    }
+    state.currentStage = st;
+    state.stageLocalP = localP;
+
+    [state.curZ1, state.curZ2, state.curFlow] = thermalAt(st, localP);
+
+    // 更新 HUD 與時間軸 UI
+    const pct = Math.round((t / state.totalMin) * 100);
+    document.getElementById('hud-time').textContent = `${t.toFixed(1)} / ${state.totalMin.toFixed(1)} min`;
+    document.getElementById('lbl-cur-min').textContent = `t = ${t.toFixed(1)} / ${state.totalMin.toFixed(1)} min`;
+    document.getElementById('lbl-pct').textContent = `${pct}%`;
+    document.getElementById('timeline-scrubber').value = Math.round((t / state.totalMin) * 1000);
+    document.getElementById('hud-z1').textContent = `${Math.round(state.curZ1)}°C`;
+    document.getElementById('hud-z2').textContent = `${Math.round(state.curZ2)}°C`;
+    document.getElementById('hud-flow').textContent = `${state.curFlow} sccm`;
+
+    const meta = STAGE_META[st - 1];
+    document.getElementById('stage-badge').textContent = `STAGE ${st} / 8`;
+    document.getElementById('stage-title').textContent = meta.title;
+    document.getElementById('stage-eq').textContent = st === 1 && state.subConfig === 'facedown' ? 'Load: 晶圓＋MoO₃ 組件 → S舟 → 鎖緊 KF 法蘭' : meta.eq;
+
+    // 動態階段說明
+    const descMap = {
+        1: state.subConfig === 'downstream'
+            ? '左側 KF 法蘭開啟，石英推桿依序由深到淺推入：① 下游晶圓載台 → ② Zone 2 MoO₃ 瓷舟 → ③ 上游硫粉舟，每放完一只即抽回推桿，最後鎖緊法蘭。'
+            : '左側 KF 法蘭開啟，先將已架高 3 mm 面朝下的晶圓+MoO₃ 舟組件推入 Zone 2 中心，抽回推桿後再推入上游硫粉舟，最後鎖緊法蘭。',
+        2: `通入 500 sccm 高純度 Ar 吹掃 ${state.purgeTime} 分鐘以徹底排除 O₂ 與 H₂O。` + (state.purgeTime < 8 ? ' ⚠️ 吹掃不足 8 min 將殘留氧氣導致氧化缺陷！' : ''),
+        3: `Ar 切換為 ${state.arFlow} sccm，Zone 2 以 ${state.rampRate} °C/min 升溫至 ${state.z2Temp}°C。`,
+        4: state.magnetic ? 'Zone 2 達標瞬間！管外磁鐵將冷區硫舟滑推進入 Zone 1 加熱區，精準啟動供硫與跨區氣相傳輸。' : `Zone 1 達 ${state.z1Temp}°C，硫蒸氣跨越 ${state.sMoDist} cm 緩衝區進入 Zone 2 與昇華的 MoO₃ 混合還原。`,
+        5: `恆溫保溫前期（總保溫 ${state.holdTime} min）：前驅物穿越邊界層於基板表面吸附遷移並成核。`,
+        6: `恆溫保溫後期：單晶晶疇沿邊緣橫向擴張合併，副產物 SO₂ 逸散排出。`,
+        7: state.coolMode === 'quench' ? '切斷電源並開啟爐蓋快速降溫 (Rapid Quench)，配合 500 sccm 高流量 Ar 瞬間中止反應。' : '切斷電源並於密閉爐內自然緩慢降溫，配合高流量 Ar 沖洗。',
+        8: '降至室溫後開啟法蘭，以石英鉤桿由淺到深依序取出（硫舟 → MoO₃ 舟 → 晶圓），進行 OM 光學顯微與 532 nm 拉曼 / PL 光譜檢測。'
+    };
+    document.getElementById('stage-desc').textContent = descMap[st];
+
+    // 更新 8 階段按鈕進度條
+    STAGE_META.forEach((m, idx) => {
+        const btn = document.getElementById(`st-btn-${m.id}`);
+        if (!btn) return;
+        const fill = btn.querySelector('.s-fill');
+        btn.className = 'stage-btn' + (m.id === st ? ' active' : (m.id < st ? ' done' : ''));
+        fill.style.width = m.id < st ? '100%' : (m.id === st ? `${Math.round(localP * 100)}%` : '0%');
+    });
+}
+
+function jumpStage(id) {
+    state.curMin = state.stageBounds[id - 1].start + 0.02;
+    if (id <= 2) resetImpurities();
+    syncStageFromTime();
+    if (state.activeTab === 'char' && state.charView === 'live') { drawOM(); drawRamanOrPL(); }
+}
+function nextStage() { jumpStage(state.currentStage < 8 ? state.currentStage + 1 : 1); }
+function prevStage() { jumpStage(state.currentStage > 1 ? state.currentStage - 1 : 8); }
+function togglePlay() {
+    state.isPlaying = !state.isPlaying;
+    document.getElementById('btn-play').textContent = state.isPlaying ? '❚❚ 暫停' : '▶ 播放';
+}
+function setSpeed(s) {
+    state.speed = s;
+    [0.5, 1, 2, 4].forEach(v => document.getElementById(`spd-${v}`).classList.toggle('active', v === s));
+}
+function restartSim() {
+    state.curMin = 0;
+    resetImpurities();
+    syncStageFromTime();
+    if (!state.isPlaying) togglePlay();
+}
+function scrubTime(val) {
+    state.curMin = (parseInt(val) / 1000) * state.totalMin;
+    if (state.curMin < state.stageBounds[1].end) resetImpurities();
+    syncStageFromTime();
+    if (state.activeTab === 'char' && state.charView === 'live') { drawOM(); drawRamanOrPL(); }
+}
+function setMicroMode(m) {
+    state.microMode = m;
+    document.getElementById('btn-micro-top').className = 'mini-btn' + (m === 'top' ? ' active-teal' : '');
+    document.getElementById('btn-micro-side').className = 'mini-btn' + (m === 'side' ? ' active-teal' : '');
+}
+function setCharView(v) {
+    state.charView = v;
+    document.getElementById('btn-view-final').className = 'mini-btn' + (v === 'final' ? ' active-sky' : '');
+    document.getElementById('btn-view-live').className = 'mini-btn' + (v === 'live' ? ' active-sky' : '');
+    drawOM(); drawRamanOrPL();
+}
+function setSpecMode(m) {
+    state.specMode = m;
+    document.getElementById('btn-spec-raman').className = 'mini-btn' + (m === 'raman' ? ' active-teal' : '');
+    document.getElementById('btn-spec-pl').className = 'mini-btn' + (m === 'pl' ? ' active-teal' : '');
+    drawRamanOrPL();
+}
+function setTab(tab) {
+    state.activeTab = tab;
+    ['char', 'recipe', 'arrhenius', 'theory', 'gap', 'sop'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
+    });
+    document.getElementById('panel-char').classList.toggle('hidden', tab !== 'char');
+    document.getElementById('panel-mon').classList.toggle('hidden', tab !== 'recipe' && tab !== 'arrhenius');
+    document.getElementById('panel-sop').classList.toggle('hidden', tab !== 'sop');
+    document.getElementById('panel-theory').classList.toggle('hidden', tab !== 'theory');
+    document.getElementById('panel-gap').classList.toggle('hidden', tab !== 'gap');
+    if (tab === 'gap') gapReset();
+
+    const foot = document.getElementById('mon-footer');
+    foot.textContent = tab === 'char' ? '點擊左側 OM 顯微影像任意位置，即可移動 532 nm 綠色雷射點量測局部層數與缺陷！'
+        : tab === 'recipe' ? 'X 軸依目前設定的真實總分鐘數動態縮放，紅/橘/藍線即時追蹤溫控與氣流。'
+        : tab === 'arrhenius' ? '紅點隨下游反應溫度移動，即時顯示處於表面反應限制區或質量傳輸限制區。'
+        : tab === 'theory' ? '點選步驟可停在該步驟循環播放，再點一次恢復自動輪播。內容依課程講義 CH10 整理。'
+        : tab === 'gap' ? '指標定義依講義圖 10.9；a 平面、b 側壁中段、c 側壁最厚處、d 底部。封口後保留封口前的數值。遷移率與速率為示意。'
+        : '裝載流程為教學整理；文獻數值的查核狀況見表格下方說明。';
+
+    requestAnimationFrame(() => {
+        resizeAllVisible();
+        if (tab === 'char') { drawOM(); drawRamanOrPL(); }
+        else if (tab === 'recipe' || tab === 'arrhenius') { renderMonitorCanvas(); }
+    });
+}
+
+// ============================================================================
+// 一、巨觀雙溫區水平管狀爐繪製（含左側 KF 法蘭與由深到淺逐舟裝載動畫）
+// ============================================================================
+function renderMacroFurnace(dt) {
+    const { w, h } = resizeCanvas(macroCanvas, 1000, 300);
+    macroCtx.clearRect(0, 0, w, h);
+
+    const st = state.currentStage;
+    const lp = state.stageLocalP;
+
+    const narrow = w < 620;
+    const tubeLeft = w * (narrow ? 0.19 : 0.14);
+    const tubeRight = w * (narrow ? 0.85 : 0.88);
+    const tubeW = tubeRight - tubeLeft;
+    const cmToX = cm => tubeLeft + (cm / 60) * tubeW;
+
+    const tubeY = h * 0.50;
+    const tubeH = h * 0.27;
+    const tubeTop = tubeY - tubeH / 2;
+    const tubeBot = tubeY + tubeH / 2;
+
+    // 硫舟與 MoO3 舟目標位置 (cm)
+    const moCm = 35;
+    const sTargetCm = Math.max(8, moCm - state.sMoDist);
+    const waferCm = state.subConfig === 'downstream'
+        ? Math.min(54, moCm + 3.5 + state.waferDist * 1.45)
+        : moCm;
+
+    // 爐膛位置
+    const z1LeftCm = Math.max(4, sTargetCm - 6), z1RightCm = Math.min(28, sTargetCm + 6);
+    const z2LeftCm = 30, z2RightCm = 56;
+    const z1X = cmToX(z1LeftCm), z1W = cmToX(z1RightCm) - z1X;
+    const z2X = cmToX(z2LeftCm), z2W = cmToX(z2RightCm) - z2X;
+
+    // (1) 隔熱緩衝區 Thermal Gap
+    macroCtx.fillStyle = 'rgba(30, 41, 59, 0.36)';
+    macroCtx.fillRect(z1X + z1W, tubeTop - 22, z2X - (z1X + z1W), tubeH + 44);
+    macroCtx.fillStyle = '#94a3b8'; macroCtx.font = `bold ${fpx(9)}px sans-serif`; macroCtx.textAlign = 'center';
+    if (!narrow) macroCtx.fillText('隔熱緩衝區', (z1X + z1W + z2X) / 2, tubeTop - 9);
+    macroCtx.textAlign = 'left';
+
+    // (2) 雙溫區爐膛與熱暈
+    const hoodLift = (st === 7 && state.coolMode === 'quench') ? Math.sin(Math.min(1, lp * 2.5) * Math.PI * 0.5) * 16 : 0;
+    const z1Heat = Math.max(0, (state.curZ1 - 50) / 210);
+    const z2Heat = Math.max(0, (state.curZ2 - 50) / 800);
+
+    if (z1Heat > 0.05) {
+        const g1 = macroCtx.createRadialGradient(z1X + z1W/2, tubeY, 4, z1X + z1W/2, tubeY, z1W * 0.9);
+        g1.addColorStop(0, `rgba(245,158,11,${0.32 * z1Heat})`); g1.addColorStop(1, 'rgba(245,158,11,0)');
+        macroCtx.fillStyle = g1; macroCtx.fillRect(z1X - 10, tubeTop - 25, z1W + 20, tubeH + 50);
+    }
+    if (z2Heat > 0.05) {
+        const g2 = macroCtx.createRadialGradient(z2X + z2W/2, tubeY, 8, z2X + z2W/2, tubeY, z2W * 0.8);
+        g2.addColorStop(0, `rgba(239,68,68,${0.40 * z2Heat})`); g2.addColorStop(1, 'rgba(239,68,68,0)');
+        macroCtx.fillStyle = g2; macroCtx.fillRect(z2X - 14, tubeTop - 28, z2W + 28, tubeH + 56);
+    }
+    drawFurnaceZone(macroCtx, z1X, z1W, tubeTop, tubeBot, '#f59e0b', z1Heat, narrow ? `Z1 ${Math.round(state.curZ1)}°C` : `Zone 1 硫蒸發區 (${Math.round(state.curZ1)}°C)`, hoodLift);
+    drawFurnaceZone(macroCtx, z2X, z2W, tubeTop, tubeBot, '#ef4444', z2Heat, narrow ? `Z2 ${Math.round(state.curZ2)}°C` : `Zone 2 高溫反應區 (${Math.round(state.curZ2)}°C)`, hoodLift);
+
+    // (3) 石英管
+    macroCtx.fillStyle = 'rgba(10, 18, 34, 0.65)';
+    macroCtx.strokeStyle = 'rgba(148, 163, 184, 0.78)';
+    macroCtx.lineWidth = 2;
+    macroCtx.beginPath(); macroCtx.roundRect(tubeLeft, tubeTop, tubeW, tubeH, 5); macroCtx.fill(); macroCtx.stroke();
+
+    // (3b) 軸向溫度梯度虛線
+    if (state.curZ2 > 60) {
+        macroCtx.save(); macroCtx.beginPath();
+        for (let cm = 0; cm <= 60; cm += 1) {
+            const x = cmToX(cm);
+            const t1 = (state.curZ1 - 25) * Math.exp(-Math.pow((cm - sTargetCm) / 6.5, 2));
+            const t2 = (state.curZ2 - 25) * Math.exp(-Math.pow((cm - 43) / 11.5, 2));
+            const temp = 25 + Math.max(t1, t2);
+            const y = tubeBot - 4 - (temp / 900) * (tubeH - 12);
+            cm === 0 ? macroCtx.moveTo(x, y) : macroCtx.lineTo(x, y);
+        }
+        macroCtx.strokeStyle = 'rgba(251, 113, 133, 0.55)'; macroCtx.lineWidth = 1.6; macroCtx.setLineDash([4, 3]);
+        macroCtx.stroke(); macroCtx.restore();
+    }
+
+    // (4) 左側 MFC + 可開合不鏽鋼 KF 法蘭；右側排氣尾氣口
+    const entryX = tubeLeft - w * 0.095;
+    let flangeOpen = 0;
+    let actionBadge = '';
+
+    // 計算各舟與推桿即時 X 位置 (左側進料，由深到淺逐舟推入！)
+    const boatW = (5.2 / 60) * tubeW;
+    const boatY = tubeBot - 4;
+
+    let waferPosX = cmToX(waferCm), waferVis = true;
+    let moPosX = cmToX(moCm), moVis = true;
+    let sPosX = cmToX(state.magnetic && st < 4 ? 4 : sTargetCm), sVis = true;
+    let rodTipX = null;
+
+    if (st === 1) {
+        if (state.subConfig === 'downstream') {
+            if (lp < 0.28) {
+                // 步驟 1/4：推入下游晶圓載台 (0-14% 推入, 14-28% 抽回推桿)
+                flangeOpen = 1;
+                moVis = false; sVis = false;
+                if (lp < 0.14) {
+                    const f = lp / 0.14;
+                    waferPosX = entryX + (cmToX(waferCm) - entryX) * f;
+                    rodTipX = waferPosX - boatW * 0.55;
+                    actionBadge = '裝載 1/4：石英推桿送入【下游 SiO₂/Si 晶圓載台】至最深處';
+                } else {
+                    const f = (lp - 0.14) / 0.14;
+                    waferPosX = cmToX(waferCm);
+                    rodTipX = (waferPosX - boatW * 0.55) * (1 - f) + (entryX - 20) * f;
+                    actionBadge = '裝載 1/4：晶圓載台定位完成 → 抽回石英推桿';
+                }
+            } else if (lp < 0.56) {
+                // 步驟 2/4：推入 Zone 2 MoO3 瓷舟
+                flangeOpen = 1;
+                sVis = false;
+                const sp = (lp - 0.28) / 0.28;
+                if (sp < 0.5) {
+                    const f = sp / 0.5;
+                    moPosX = entryX + (cmToX(moCm) - entryX) * f;
+                    rodTipX = moPosX - boatW * 0.52;
+                    actionBadge = `裝載 2/4：石英推桿送入【MoO₃ 陶瓷舟 (${state.moMass} mg)】至 Zone 2 (35 cm)`;
+                } else {
+                    const f = (sp - 0.5) / 0.5;
+                    moPosX = cmToX(moCm);
+                    rodTipX = (moPosX - boatW * 0.52) * (1 - f) + (entryX - 20) * f;
+                    actionBadge = '裝載 2/4：MoO₃ 瓷舟定位完成 → 抽回石英推桿';
+                }
+            } else if (lp < 0.84) {
+                // 步驟 3/4：推入上游硫粉石英舟
+                flangeOpen = 1;
+                const sp = (lp - 0.56) / 0.28;
+                const destCm = state.magnetic ? 4 : sTargetCm;
+                if (sp < 0.5) {
+                    const f = sp / 0.5;
+                    sPosX = entryX + (cmToX(destCm) - entryX) * f;
+                    rodTipX = sPosX - boatW * 0.52;
+                    actionBadge = state.magnetic
+                        ? `裝載 3/4：送入【硫粉舟 (${state.sMass} mg)】至爐外冷區 (4 cm，待磁力拖曳)`
+                        : `裝載 3/4：石英推桿送入【硫粉石英舟 (${state.sMass} mg)】至 Zone 1 (${sTargetCm} cm)`;
+                } else {
+                    const f = (sp - 0.5) / 0.5;
+                    sPosX = cmToX(destCm);
+                    rodTipX = (sPosX - boatW * 0.52) * (1 - f) + (entryX - 20) * f;
+                    actionBadge = '裝載 3/4：硫粉舟定位完成 → 抽回石英推桿';
+                }
+            } else {
+                // 步驟 4/4：鎖緊左側 KF 真空法蘭
+                const sp = (lp - 0.84) / 0.16;
+                flangeOpen = 1 - sp;
+                actionBadge = '裝載 4/4：關閉左側不鏽鋼 KF 真空法蘭並鎖緊卡箍密封';
+            }
+        } else {
+            // 面朝下氣隙模式 (3 步驟)
+            if (lp < 0.44) {
+                flangeOpen = 1; sVis = false;
+                const sp = lp / 0.44;
+                if (sp < 0.55) {
+                    const f = sp / 0.55;
+                    moPosX = entryX + (cmToX(moCm) - entryX) * f;
+                    waferPosX = moPosX;
+                    rodTipX = moPosX - boatW * 0.55;
+                    actionBadge = '裝載 1/3：推入【面朝下 3 mm 架高晶圓 + MoO₃ 舟組件】至 Zone 2 (35 cm)';
+                } else {
+                    const f = (sp - 0.55) / 0.45;
+                    moPosX = cmToX(moCm); waferPosX = moPosX;
+                    rodTipX = (moPosX - boatW * 0.55) * (1 - f) + (entryX - 20) * f;
+                    actionBadge = '裝載 1/3：晶圓與 MoO₃ 組件定位完成 → 抽回石英推桿';
+                }
+            } else if (lp < 0.84) {
+                flangeOpen = 1;
+                const sp = (lp - 0.44) / 0.40;
+                const destCm = state.magnetic ? 4 : sTargetCm;
+                if (sp < 0.55) {
+                    const f = sp / 0.55;
+                    sPosX = entryX + (cmToX(destCm) - entryX) * f;
+                    rodTipX = sPosX - boatW * 0.52;
+                    actionBadge = `裝載 2/3：推入【上游硫粉石英舟 (${state.sMass} mg)】至 ${state.magnetic ? '冷區 4 cm' : 'Zone 1 (' + sTargetCm + ' cm)'}`;
+                } else {
+                    const f = (sp - 0.55) / 0.45;
+                    sPosX = cmToX(destCm);
+                    rodTipX = (sPosX - boatW * 0.52) * (1 - f) + (entryX - 20) * f;
+                    actionBadge = '裝載 2/3：硫粉舟定位完成 → 抽回石英推桿';
+                }
+            } else {
+                flangeOpen = 1 - (lp - 0.84) / 0.16;
+                actionBadge = '裝載 3/3：關閉左側 KF 真空法蘭並鎖緊密封';
+            }
+        }
+    } else if (st === 4 && state.magnetic) {
+        // 磁力拖曳進硫動畫 (前 40% 將硫舟從 4 cm 滑進 Zone 1)
+        const slideF = Math.min(1, lp / 0.40);
+        sPosX = cmToX(4 + (sTargetCm - 4) * slideF);
+        if (slideF < 1) actionBadge = `磁力拖曳進硫：管外磁鐵將硫粉舟滑推進入 Zone 1 (${sTargetCm} cm)`;
+    } else if (st === 8) {
+        // 階段 8：由淺到深依序拉出 (與裝載相反)，晶圓在最深處，須最後取出
+        flangeOpen = Math.min(1, lp * 10);
+        const pull = (from, a, b) => { const f = Math.max(0, Math.min(1, (lp - a) / (b - a))); return cmToX(from) + (entryX - cmToX(from)) * f; };
+        const face = state.subConfig === 'facedown';
+        const sEnd = 0.36, moEnd = face ? 0.92 : 0.62;
+        sPosX = pull(sTargetCm, 0.1, sEnd);
+        moPosX = pull(moCm, sEnd, moEnd);
+        waferPosX = face ? moPosX : pull(waferCm, moEnd, 0.92);
+        sVis = lp < sEnd; moVis = lp < moEnd; waferVis = lp < 0.92;
+        const n = face ? 2 : 3;
+        if (lp > 0.1 && lp < 0.92) {
+            rodTipX = (sVis ? sPosX : moVis ? moPosX : waferPosX) - boatW * 0.52;
+            actionBadge = sVis ? `取片 1/${n}：石英鉤桿先拉出最靠近爐口的【硫粉舟】`
+                : moVis ? (face ? '取片 2/2：拉出【MoO₃ 舟 + 面朝下晶圓】組件' : '取片 2/3：拉出【MoO₃ 瓷舟】')
+                : '取片 3/3：最後拉出最深處的【SiO₂/Si 晶圓載台】';
+        } else if (lp >= 0.92) actionBadge = '取片完成：晶圓送 OM / 拉曼 / PL 檢測';
+    }
+
+    // 繪製左側 KF 法蘭與 MFC 進氣
+    const mfcW = w * (narrow ? 0.12 : 0.078), exW = w * (narrow ? 0.115 : 0.078);
+    macroCtx.fillStyle = '#0f172a'; macroCtx.strokeStyle = '#38bdf8'; macroCtx.lineWidth = 1.5;
+    macroCtx.beginPath(); macroCtx.roundRect(w * 0.012, tubeY - 24, mfcW, 48, 6); macroCtx.fill(); macroCtx.stroke();
+    macroCtx.fillStyle = '#38bdf8'; macroCtx.font = `bold ${fpx(10)}px monospace`; macroCtx.fillText(narrow ? 'Ar' : 'Ar MFC', w * 0.012 + 6, tubeY - 6);
+    macroCtx.fillStyle = '#2dd4bf'; macroCtx.font = `${fpx(9)}px monospace`; macroCtx.fillText(narrow ? `${state.curFlow}` : `${state.curFlow}sccm`, w * 0.012 + 6, tubeY + 13);
+
+    // KF 法蘭塊 (開啟時向上掀開)
+    macroCtx.fillStyle = flangeOpen > 0.1 ? '#fbbf24' : '#64748b';
+    macroCtx.fillRect(tubeLeft - 10, tubeTop - 5 - flangeOpen * 28, 10, tubeH + 10);
+    if (flangeOpen < 0.1) {
+        macroCtx.strokeStyle = '#475569'; macroCtx.lineWidth = 4;
+        macroCtx.beginPath(); macroCtx.moveTo(w * 0.012 + mfcW, tubeY); macroCtx.lineTo(tubeLeft - 10, tubeY); macroCtx.stroke();
+    }
+
+    // 右側尾氣洗滌塔
+    const exX = w * (narrow ? 0.88 : 0.915);
+    macroCtx.strokeStyle = '#475569'; macroCtx.lineWidth = 4;
+    macroCtx.beginPath(); macroCtx.moveTo(tubeRight, tubeY); macroCtx.lineTo(exX, tubeY); macroCtx.stroke();
+    macroCtx.fillStyle = '#0f172a'; macroCtx.strokeStyle = '#64748b'; macroCtx.lineWidth = 1.5;
+    macroCtx.beginPath(); macroCtx.roundRect(exX, tubeY - 26, exW, 52, 6); macroCtx.fill(); macroCtx.stroke();
+    macroCtx.fillStyle = 'rgba(56,189,248,0.16)'; macroCtx.fillRect(exX + 2, tubeY + 4, exW - 4, 20);
+    macroCtx.fillStyle = '#94a3b8'; macroCtx.font = `bold ${fpx(9)}px sans-serif`; macroCtx.fillText(narrow ? '尾氣' : '尾氣塔', exX + 5, tubeY - 6);
+    macroCtx.fillStyle = '#38bdf8'; macroCtx.font = `${fpx(8)}px monospace`; if (!narrow) macroCtx.fillText('Exhaust', exX + 5, tubeY + 17);
+
+    // 繪製石英推桿 (Quartz Push Rod)
+    if (rodTipX !== null && rodTipX > tubeLeft - 60) {
+        macroCtx.strokeStyle = 'rgba(226, 232, 240, 0.9)'; macroCtx.lineWidth = 2.6;
+        macroCtx.beginPath(); macroCtx.moveTo(0, boatY - 6); macroCtx.lineTo(rodTipX, boatY - 6); macroCtx.stroke();
+        macroCtx.fillStyle = '#38bdf8'; macroCtx.beginPath(); macroCtx.arc(rodTipX, boatY - 6, 3.2, 0, Math.PI * 2); macroCtx.fill();
+    }
+
+    // 粉末消耗係數 (階段 4-6 隨反應略微消耗)
+    const consume = st < 4 ? 1.0 : (st <= 6 ? Math.max(0.45, 1.0 - ((st - 4 + lp) / 3) * 0.55) : 0.45);
+    const sPileH = (3.5 + (state.sMass / 1000) * 6.5) * consume;
+    const moPileH = (2.8 + (state.moMass / 30) * 6.5) * consume;
+
+    // 繪製硫粉石英舟
+    if (sVis) {
+        drawBoat(macroCtx, sPosX - boatW/2, boatY, boatW, 11);
+        macroCtx.fillStyle = state.curZ1 > 115 ? '#f59e0b' : '#fde047';
+        macroCtx.beginPath(); macroCtx.ellipse(sPosX, boatY - 10, boatW * 0.36, sPileH, 0, Math.PI, 0); macroCtx.fill();
+        if (state.magnetic) {
+            // 管外磁鐵滑塊圖示
+            macroCtx.fillStyle = '#ef4444'; macroCtx.fillRect(sPosX - 8, tubeBot + 4, 8, 7);
+            macroCtx.fillStyle = '#3b82f6'; macroCtx.fillRect(sPosX, tubeBot + 4, 8, 7);
+        }
+    }
+
+    // 繪製 MoO3 陶瓷舟
+    if (moVis) {
+        drawBoat(macroCtx, moPosX - boatW/2, boatY, boatW, 11);
+        macroCtx.fillStyle = state.nacl ? '#e2e8f0' : '#c084fc';
+        macroCtx.beginPath(); macroCtx.ellipse(moPosX, boatY - 10, boatW * 0.34, moPileH, 0, Math.PI, 0); macroCtx.fill();
+    }
+
+    // 繪製 SiO2/Si 晶圓載台
+    const waferW = boatW * 1.1;
+    let waferTopY = boatY - 8;
+    if (waferVis) {
+        if (state.subConfig === 'downstream') {
+            macroCtx.fillStyle = '#334155'; macroCtx.fillRect(waferPosX - waferW/2 - 2, boatY - 4, waferW + 4, 4);
+            macroCtx.fillStyle = '#3b82f6'; macroCtx.fillRect(waferPosX - waferW/2, waferTopY, waferW, 4);
+            if (st >= 5) {
+                const fa = st === 5 ? lp * 0.5 : (st === 6 ? 0.5 + lp * 0.5 : 1);
+                macroCtx.fillStyle = `rgba(45, 212, 191, ${fa})`;
+                macroCtx.fillRect(waferPosX - waferW/2, waferTopY - 2, waferW, 2);
+            }
+            if (st >= 2 && st <= 7) {
+                drawDoubleArrow(macroCtx, moPosX + boatW/2 + 2, tubeTop + 15, waferPosX - waferW/2 - 2, tubeTop + 15, '#2dd4bf', `${state.waferDist.toFixed(1)} cm`);
+            }
+        } else {
+            waferTopY = boatY - 25;
+            macroCtx.strokeStyle = '#94a3b8'; macroCtx.lineWidth = 2;
+            macroCtx.beginPath();
+            macroCtx.moveTo(waferPosX - waferW/2 + 3, boatY); macroCtx.lineTo(waferPosX - waferW/2 + 3, waferTopY + 4);
+            macroCtx.moveTo(waferPosX + waferW/2 - 3, boatY); macroCtx.lineTo(waferPosX + waferW/2 - 3, waferTopY + 4);
+            macroCtx.stroke();
+            macroCtx.fillStyle = '#3b82f6'; macroCtx.fillRect(waferPosX - waferW/2, waferTopY, waferW, 4);
+            if (st >= 5) {
+                const fa = st === 5 ? lp * 0.5 : (st === 6 ? 0.5 + lp * 0.5 : 1);
+                macroCtx.fillStyle = `rgba(45, 212, 191, ${fa})`;
+                macroCtx.fillRect(waferPosX - waferW/2, waferTopY + 4, waferW, 2);
+            }
+            // 面朝下 3mm 氣隙放大標註框
+            if (st <= 7) {
+                const bw = narrow ? 96 : 176, bx = tubeRight - bw - 4, by = tubeTop + 6, bh = narrow ? 21 : 38;
+                macroCtx.fillStyle = 'rgba(10, 18, 34, 0.94)'; macroCtx.strokeStyle = '#2dd4bf'; macroCtx.lineWidth = 1.2;
+                macroCtx.beginPath(); macroCtx.roundRect(bx, by, bw, bh, 5); macroCtx.fill(); macroCtx.stroke();
+                macroCtx.beginPath(); macroCtx.moveTo(bx, by + 17); macroCtx.lineTo(waferPosX + waferW/2 + 2, waferTopY + 8); macroCtx.stroke();
+                macroCtx.fillStyle = '#2dd4bf'; macroCtx.font = `bold ${fpx(9)}px monospace`; macroCtx.fillText(narrow ? '氣隙 3 mm' : '垂直氣隙 Gap: 3 mm', bx + 6, by + 15);
+                macroCtx.fillStyle = '#cbd5e1'; macroCtx.font = `${fpx(9)}px sans-serif`; if (!narrow) macroCtx.fillText('晶圓懸空架高・未接觸粉末', bx + 6, by + 31);
+            }
+        }
+    }
+
+    // 氣流邊界層
+    if (st >= 4 && st <= 6) {
+        const blThick = Math.max(7, 23 - (state.arFlow / 300) * 14);
+        macroCtx.beginPath();
+        macroCtx.moveTo(waferPosX - waferW/2 - 6, waferTopY - 2);
+        macroCtx.quadraticCurveTo(waferPosX, waferTopY - 2 - blThick, waferPosX + waferW/2 + 8, waferTopY - 2 - blThick);
+        macroCtx.lineTo(waferPosX + waferW/2 + 8, waferTopY - 2);
+        macroCtx.closePath();
+        macroCtx.fillStyle = 'rgba(45, 212, 191, 0.16)'; macroCtx.fill();
+        macroCtx.setLineDash([3, 3]); macroCtx.strokeStyle = 'rgba(45, 212, 191, 0.72)'; macroCtx.lineWidth = 1; macroCtx.stroke(); macroCtx.setLineDash([]);
+    }
+
+    // 雜質與粒子流動
+    if (st <= 2) {
+        state.impurities.forEach(imp => {
+            if (state.isPlaying) {
+                if (st === 2) imp.x += dt * 0.42 * state.speed;
+                else { imp.x += imp.vx * dt; imp.y += imp.vy * dt; }
+            }
+            if (imp.x * w > tubeLeft + 3 && imp.x * w < tubeRight - 3 && imp.y * h > tubeTop + 3 && imp.y * h < tubeBot - 3) {
+                macroCtx.beginPath(); macroCtx.arc(imp.x * w, imp.y * h, 2.4, 0, Math.PI * 2);
+                macroCtx.fillStyle = imp.type === 'O2' ? '#fb7185' : '#60a5fa'; macroCtx.fill();
+            }
+        });
+    }
+    updateMacroParticles(dt, tubeLeft, tubeRight, tubeTop, tubeBot, sPosX, moPosX, waferPosX, waferW);
+
+    // 0–60 cm 刻度尺與距離標註
+    const rulerY = tubeBot + 26;
+    macroCtx.strokeStyle = '#64748b'; macroCtx.lineWidth = 1.2;
+    macroCtx.beginPath(); macroCtx.moveTo(tubeLeft, rulerY); macroCtx.lineTo(tubeRight, rulerY); macroCtx.stroke();
+    macroCtx.fillStyle = '#94a3b8'; macroCtx.font = `${fpx(9)}px monospace`; macroCtx.textAlign = 'center';
+    for (let cm = 0; cm <= 60; cm += 5) {
+        const rx = cmToX(cm);
+        macroCtx.beginPath(); macroCtx.moveTo(rx, rulerY); macroCtx.lineTo(rx, rulerY + (cm % 10 === 0 ? 7 : 4)); macroCtx.stroke();
+        if (cm % 10 === 0) macroCtx.fillText(narrow ? `${cm}` : `${cm} cm`, rx, rulerY + 16);
+    }
+    macroCtx.textAlign = 'left';
+    drawDoubleArrow(macroCtx, cmToX(sTargetCm), rulerY + 32, cmToX(moCm), rulerY + 32, '#fbbf24', `硫舟 ↔ MoO₃ 舟：${state.sMoDist} cm${narrow ? '' : '（獨立雙溫區防中毒）'}`, true);
+
+    // 頂部即時動作膠囊標註 (階段 1 / 磁力進硫 / 階段 8)
+    if (actionBadge) {
+        macroCtx.save();
+        macroCtx.font = `bold ${fpx(11)}px sans-serif`;
+        let badgePx = fpx(11);
+        while (macroCtx.measureText(actionBadge).width + 24 > w - 8 && badgePx > 9) macroCtx.font = `bold ${--badgePx}px sans-serif`;
+        const tw = Math.min(w - 8, macroCtx.measureText(actionBadge).width + 24);
+        const bx = (w - tw) / 2, by = 6;
+        macroCtx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+        macroCtx.strokeStyle = '#2dd4bf';
+        macroCtx.lineWidth = 1.4;
+        macroCtx.beginPath(); macroCtx.roundRect(bx, by, tw, 24, 12); macroCtx.fill(); macroCtx.stroke();
+        macroCtx.fillStyle = '#5eead4'; macroCtx.textAlign = 'center';
+        macroCtx.fillText(actionBadge, w / 2, by + 16, tw - 14);
+        macroCtx.restore();
+    }
+}
+
+function drawFurnaceZone(ctx, x, w, top, bot, color, heat, label, lift) {
+    ctx.fillStyle = 'rgba(30, 41, 59, 0.9)'; ctx.strokeStyle = 'rgba(71, 85, 105, 0.85)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(x, top - 19 - lift, w, 14, 4); ctx.roundRect(x, bot + 5, w, 14, 4); ctx.fill(); ctx.stroke();
+    const coils = Math.max(4, Math.floor(w / 16));
+    for (let i = 0; i < coils; i++) {
+        const cx = x + 10 + i * ((w - 20) / (coils - 1));
+        ctx.fillStyle = heat > 0.05 ? color : '#475569';
+        ctx.globalAlpha = 0.25 + 0.75 * heat;
+        ctx.beginPath(); ctx.arc(cx, top - 12 - lift, 2.7, 0, Math.PI * 2); ctx.arc(cx, bot + 12, 2.7, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.fillStyle = '#e2e8f0'; ctx.font = `bold ${fpx(10)}px sans-serif`;
+    ctx.fillText(label, x + 2, top - 24 - lift);
+}
+function drawBoat(ctx, x, y, w, h) {
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + 4, y); ctx.lineTo(x + w - 4, y); ctx.lineTo(x + w, y - h); ctx.stroke();
+}
+function drawDoubleArrow(ctx, x1, y1, x2, y2, color, text, textBelow = false) {
+    if (x2 - x1 < 8) return;
+    ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + 5, y1 - 3); ctx.lineTo(x1 + 5, y1 + 3); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 5, y2 - 3); ctx.lineTo(x2 - 5, y2 + 3); ctx.closePath(); ctx.fill();
+    ctx.font = `bold ${fpx(10)}px sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(text, (x1 + x2) / 2, textBelow ? y1 + 13 : y1 - 5);
+    ctx.restore();
+}
+
+function updateMacroParticles(dt, left, right, top, bot, sX, moX, waferX, waferW) {
+    const st = state.currentStage;
+    if (st === 1 || st === 8) { state.macroParticles = []; return; }
+    const spd = Math.max(45, (state.curFlow / 80) * 110) * state.speed;
+    if (state.isPlaying && state.macroParticles.length < 110 && Math.random() < (state.curFlow > 200 ? 0.8 : 0.35)) {
+        state.macroParticles.push({ type: 'Ar', x: left + 3, y: top + 8 + Math.random() * (bot - top - 16), vx: spd * (0.85 + Math.random() * 0.3), vy: (Math.random() - 0.5) * 6, r: 2 });
+    }
+    if (state.isPlaying && st >= 4 && st <= 6) {
+        if (Math.random() < 0.14 + (state.sMass / 1000) * 0.25) {
+            state.macroParticles.push({ type: 'S', x: sX + (Math.random() - 0.5) * 10, y: bot - 16, vx: spd * 0.88, vy: -18 - Math.random() * 8, r: 2.6 });
+        }
+        if (Math.random() < 0.16 + (state.moMass / 30) * 0.22) {
+            state.macroParticles.push({ type: 'Mo', x: moX + (Math.random() - 0.5) * 10, y: bot - 16, vx: spd * 0.78, vy: -15 - Math.random() * 8, r: 2.9 });
+        }
+    }
+    for (let i = state.macroParticles.length - 1; i >= 0; i--) {
+        const p = state.macroParticles[i];
+        if (state.isPlaying) {
+            p.x += p.vx * dt; p.y += p.vy * dt; p.vy *= 0.95;
+            if (p.y < top + 5) { p.y = top + 5; p.vy = Math.abs(p.vy); }
+            if (p.y > bot - 7) { p.y = bot - 7; p.vy = -Math.abs(p.vy) * 0.4; }
+            if ((p.type === 'Mo' || p.type === 'S') && st >= 5 && st <= 6 && Math.abs(p.x - waferX) < waferW * 0.65) {
+                if (Math.random() < 0.09) p.type = 'SO2';
+            }
+        }
+        if (p.x > right - 3) { state.macroParticles.splice(i, 1); continue; }
+        macroCtx.beginPath(); macroCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        macroCtx.fillStyle = p.type === 'Ar' ? 'rgba(56,189,248,0.45)' : p.type === 'S' ? '#fcd34d' : p.type === 'Mo' ? '#c084fc' : '#94a3b8';
+        macroCtx.fill();
+    }
+}
+
+// ============================================================================
+// 二、微觀基板表面動力學（俯視晶疇生長 / 側面 S-Mo-S 原子夾層）
+// ============================================================================
+function getGrowthProgress() {
+    const st = state.currentStage, lp = state.stageLocalP;
+    if (st < 5) return 0;
+    if (st === 5) return lp * 0.5;
+    if (st === 6) return 0.5 + lp * 0.5;
+    return 1.0;
+}
+
+function renderMicroCanvas(dt) {
+    const { w, h } = resizeCanvas(microCanvas, 460, 320);
+    microCtx.clearRect(0, 0, w, h);
+    const growth = getGrowthProgress();
+    const st = state.currentStage;
+
+    if (state.microMode === 'top') {
+        const fm = fieldMap(w, h);
+        microCtx.fillStyle = '#080e1c'; microCtx.fillRect(0, 0, w, h);
+        microCtx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+        for (let gx = 16; gx < w; gx += 26) for (let gy = 16; gy < h; gy += 26) { microCtx.beginPath(); microCtx.arc(gx, gy, 1, 0, Math.PI * 2); microCtx.fill(); }
+
+        if (state.ptas) {
+            state.domains.forEach(d => { microCtx.fillStyle = 'rgba(129,140,248,0.35)'; microCtx.beginPath(); microCtx.arc(fm.ox + d.nx*fm.S, fm.oy + d.ny*fm.S, 2, 0, Math.PI*2); microCtx.fill(); });
+        }
+
+        if (growth > 0) {
+            drawDomains(microCtx, fm, growth, { solid: '#14b8a6', alpha: 0.36, seam: '#d9fff8', line: 'rgba(94,234,212,0.9)', two: 'rgba(56,189,248,0.5)', line2: 'rgba(125,211,252,0.9)',
+                three: 'rgba(253,224,71,0.7)', line3: '#fef08a', oxide: 'rgba(148,163,184,0.75)', oxideLine: '#f8fafc' });
+            // 氧化點缺陷
+            if (state.defects.length > 0 && growth > 0.3) {
+                state.defects.forEach(df => {
+                    microCtx.fillStyle = 'rgba(251, 113, 133, 0.78)';
+                    microCtx.beginPath(); microCtx.arc(fm.ox + df.nx*fm.S, fm.oy + df.ny*fm.S, df.r, 0, Math.PI*2); microCtx.fill();
+                });
+            }
+        }
+
+        // 表面遷移粒子
+        if (state.isPlaying && (st === 5 || st === 6) && state.microParticles.length < 30 && Math.random() < 0.35) {
+            state.microParticles.push({ type: Math.random() < 0.55 ? 'S' : 'Mo', x: Math.random()*w, y: Math.random()*h, angle: Math.random()*Math.PI*2, life: 1 });
+        }
+        const mob = (30 + ((state.z2Temp - 600) / 250) * 55) * state.speed;
+        for (let i = state.microParticles.length - 1; i >= 0; i--) {
+            const p = state.microParticles[i];
+            if (state.isPlaying) { p.angle += (Math.random()-0.5)*2; p.x += Math.cos(p.angle)*mob*dt; p.y += Math.sin(p.angle)*mob*dt; p.life -= dt*0.4*state.speed; }
+            if (p.life <= 0 || st < 5 || st > 6) { state.microParticles.splice(i, 1); continue; }
+            microCtx.beginPath(); microCtx.arc(p.x, p.y, p.type === 'S' ? 2.5 : 3.2, 0, Math.PI*2);
+            microCtx.fillStyle = p.type === 'S' ? `rgba(252,211,77,${p.life})` : `rgba(192,132,252,${p.life})`; microCtx.fill();
+        }
+
+        // 側面剖面的位置
+        if (growth > 0) {
+            const cy = fm.oy + state.cutY * fm.S;
+            microCtx.strokeStyle = 'rgba(253,230,138,0.55)'; microCtx.lineWidth = 1; microCtx.setLineDash([3, 5]);
+            microCtx.beginPath(); microCtx.moveTo(0, cy); microCtx.lineTo(w, cy); microCtx.stroke(); microCtx.setLineDash([]);
+            microCtx.fillStyle = '#fde68a'; microCtx.font = `${fpx(9)}px sans-serif`; microCtx.fillText('剖面線', 5, cy - 4);
+        }
+        drawScaleBar(microCtx, w, h, fm, '#cbd5e1');
+
+        const fs = fieldStats(growth);
+        document.getElementById('micro-cov').textContent = `${Math.round(fs.total * 100)}%` + (effMode() !== 'merge' ? `（重疊 ${Math.round(fs.over * 100)}%）` : '');
+        document.getElementById('micro-size').textContent = `${Math.round(state.physics.avgSizeUm * growth)} μm`;
+        document.getElementById('micro-status').textContent =
+            st < 4 ? '狀態：基板潔淨待命（尚無前驅物抵達）' :
+            st === 4 ? '狀態：S 與 MoO₃ 蒸氣跨區混合傳輸中...' :
+            st === 5 ? '狀態：前驅物吸附遷移並開始成核' :
+            st === 6 ? `狀態：晶疇橫向擴張（主導：${state.physics.dominantLayer}）` :
+            `狀態：沉積完成（主導：${state.physics.dominantLayer}）`;
+    } else {
+        // 側面 S-Mo-S 原子三明治剖面
+        const subTop = h * 0.72, blTop = h * 0.24;
+        const g = microCtx.createLinearGradient(0, subTop, 0, h); g.addColorStop(0, '#1e3a8a'); g.addColorStop(1, '#0f172a');
+        microCtx.fillStyle = g; microCtx.fillRect(0, subTop, w, h - subTop);
+        microCtx.strokeStyle = '#3b82f6'; microCtx.lineWidth = 2;
+        microCtx.beginPath(); microCtx.moveTo(0, subTop); microCtx.lineTo(w, subTop); microCtx.stroke();
+        microCtx.fillStyle = '#93c5fd'; microCtx.font = `bold ${fpx(11)}px sans-serif`; microCtx.fillText('285 nm SiO₂ / Si 基板', 14, subTop + 22);
+
+        microCtx.setLineDash([5, 4]); microCtx.strokeStyle = 'rgba(56,189,248,0.5)'; microCtx.lineWidth = 1.2;
+        microCtx.beginPath(); microCtx.moveTo(0, blTop); microCtx.lineTo(w, blTop); microCtx.stroke(); microCtx.setLineDash([]);
+        microCtx.fillStyle = '#38bdf8'; microCtx.font = `${fpx(10)}px sans-serif`; microCtx.fillText('▲ 主流區 (Forced Convection)', 12, blTop - 7);
+        microCtx.fillStyle = '#5eead4'; microCtx.fillText('▼ 氣流邊界層 (Boundary Layer)', 12, blTop + 14);
+
+        // 沿俯視圖的剖面線取樣，逐欄畫出實際的層數、重疊與晶界 (原子大小為示意，不按比例)
+        const cols = Math.max(16, Math.floor(w / 15)), sp = w / cols, lh = 27;
+        const tones = ['#2dd4bf', '#a78bfa', '#38bdf8', '#f472b6'], toneOf = new Map(), last = new Map();
+        const maxLv = 3;
+        let prev = null, prevCol = null, topLv = 0, gb = false, ov = false, oxide = false;
+        const gbX = [];
+        for (let c = 0; growth > 0 && c < cols; c++) {
+            const s = stackAt((c + 0.5) / cols, state.cutY, growth), x = c * sp + sp * 0.25;
+            if (s.moo2) {
+                microCtx.fillStyle = '#94a3b8'; microCtx.fillRect(c * sp, subTop - 30, sp + 0.5, 29); oxide = true;
+                prev = null; continue;
+            }
+            const sheets = s.sheets.slice(0, maxLv);
+            topLv = Math.max(topLv, sheets.length);
+            const seen = new Map();
+            sheets.forEach((d, lv) => {
+                const nth = seen.get(d) || 0; seen.set(d, nth + 1);
+                if (!toneOf.has(d)) toneOf.set(d, tones[toneOf.size % tones.length]);
+                if (lv && d !== sheets[0]) ov = true;
+                const y = subTop - 6 - lv * lh, mx = x + sp * 0.5, id = state.domains.indexOf(d) * 4 + nth, l = last.get(id);
+                microCtx.lineWidth = 1.4; microCtx.strokeStyle = toneOf.get(d); microCtx.globalAlpha = 0.75;
+                if (l && l.c === c - 1) { microCtx.beginPath(); microCtx.moveTo(l.x, l.y); microCtx.lineTo(mx, y - 9); microCtx.stroke(); } // 同一片晶體相連，爬上鄰片時會彎折
+                microCtx.globalAlpha = 1; microCtx.strokeStyle = 'rgba(148,163,184,0.6)';
+                microCtx.beginPath(); microCtx.moveTo(x, y); microCtx.lineTo(mx, y - 9); microCtx.lineTo(x, y - 18); microCtx.stroke();
+                drawSphere(microCtx, x, y, 2.9, '#fbbf24'); drawSphere(microCtx, x, y - 18, 2.9, '#fbbf24');
+                drawSphere(microCtx, mx, y - 9, 4, toneOf.get(d));
+                last.set(id, { c, x: mx, y: y - 9 });
+            });
+            // 同一層由一片換成另一片、且沒有互相重疊，即為晶界
+            const b = sheets[0] || null;
+            if (b && prev && b !== prev && !sheets.includes(prev) && !prevCol.includes(b)) { gbX.push(c * sp); gb = true; }
+            prev = b; prevCol = sheets;
+        }
+        microCtx.strokeStyle = '#fb7185'; microCtx.lineWidth = 1.6;
+        gbX.forEach((x, i) => {
+            microCtx.beginPath(); microCtx.moveTo(x, subTop + 3); microCtx.lineTo(x, subTop - 30); microCtx.stroke();
+            if (i === 0) { microCtx.fillStyle = '#fda4af'; microCtx.font = `bold ${fpx(10)}px sans-serif`; microCtx.textAlign = 'center'; microCtx.fillText('晶界', Math.max(18, Math.min(w - 18, x)), subTop + 38); microCtx.textAlign = 'left'; }
+        });
+        if (topLv || oxide) {
+            const parts = [topLv >= 3 ? '最厚處 3L 以上 (每層 ~0.65 nm)' : topLv === 2 ? (ov ? '單層與重疊雙層 (~1.3 nm)' : '單層與第二層 (~1.3 nm)') : topLv ? '單層 S–Mo–S (~0.65 nm)' : ''];
+            if (gb) parts.push('紅線為晶界');
+            if (oxide) parts.push('灰塊為 MoO₂');
+            microCtx.fillStyle = '#fde68a'; microCtx.font = `${fpx(10)}px sans-serif`;
+            microCtx.fillText(parts.filter(Boolean).join('，'), 12, subTop + 56 < h - 4 ? subTop + 56 : h - 6);
+            microCtx.fillStyle = '#94a3b8'; microCtx.fillText('不同顏色為不同晶疇', 12, blTop + 30);
+        }
+        if (st >= 4 && st <= 6) {
+            for (let k = 0; k < 7; k++) {
+                const px = ((state.animTime * 38 + k * 72) % (w - 40)) + 20;
+                const py = blTop + ((state.animTime * 48 + k * 33) % (subTop - blTop - 40));
+                drawSphere(microCtx, px, py, k % 2 === 0 ? 4 : 3.3, k % 2 === 0 ? '#c084fc' : '#fcd34d');
+            }
+        }
+        if (st === 6) {
+            for (let k = 0; k < 4; k++) {
+                const bx = w * 0.2 + k * (w * 0.19);
+                const by = subTop - 92 - ((state.animTime * 40 + k * 24) % Math.max(20, subTop - blTop - 100));
+                microCtx.fillStyle = 'rgba(148,163,184,0.85)'; microCtx.font = `${fpx(10)}px monospace`; microCtx.fillText('SO₂↑', bx, by);
+            }
+        }
+    }
+}
+function drawSphere(ctx, x, y, r, color) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); }
+
+// ============================================================================
+// 三、互動式 OM 光學顯微 & 532 nm 拉曼 / PL 光譜
+// ============================================================================
+function getOMGrowth() { return state.charView === 'final' ? 1.0 : getGrowthProgress(); }
+
+function detectSpotAtLaser() {
+    const growth = getOMGrowth();
+    if (growth <= 0.05) return { kind: 'bare', layer: 0 };
+    return layersAt(state.laserX, state.laserY, growth);
+}
+
+function drawOM() {
+    const { w, h } = resizeCanvas(omCanvas, 280, 240);
+    omCtx.clearRect(0, 0, w, h);
+
+    // 285 nm SiO2/Si 干涉紫藍色基底
+    const bg = omCtx.createRadialGradient(w*0.5, h*0.5, 10, w*0.5, h*0.5, w*0.75);
+    bg.addColorStop(0, '#5c52a3'); bg.addColorStop(1, '#3b3573');
+    omCtx.fillStyle = bg; omCtx.fillRect(0, 0, w, h);
+
+    const growth = getOMGrowth(), fm = fieldMap(w, h);
+    if (growth > 0.02) {
+        drawDomains(omCtx, fm, growth, { solid: '#4c5ec4', alpha: 0.85, seam: '#a9b8ff', line: 'rgba(136,155,240,0.75)', two: 'rgba(56,168,245,0.85)', line2: 'rgba(147,215,255,0.85)',
+            three: 'rgba(250,238,165,0.9)', line3: '#ffffff', oxide: 'rgba(203,213,225,0.95)', oxideLine: '#64748b' });
+        // 氧化點缺陷
+        if (state.defects.length > 0 && growth > 0.3) {
+            state.defects.forEach(df => {
+                omCtx.fillStyle = 'rgba(244, 63, 94, 0.85)';
+                omCtx.beginPath(); omCtx.arc(fm.ox + df.nx*fm.S, fm.oy + df.ny*fm.S, df.r, 0, Math.PI*2); omCtx.fill();
+            });
+        }
+    } else {
+        omCtx.fillStyle = 'rgba(255,255,255,0.78)'; omCtx.font = `${fpx(11)}px sans-serif`; omCtx.textAlign = 'center';
+        omCtx.fillText('尚無沉積（裸 285 nm SiO₂ 基板）', w/2, h/2); omCtx.textAlign = 'left';
+    }
+
+    // 100x 標示與 20 μm 比例尺
+    omCtx.fillStyle = 'rgba(15,23,42,0.75)'; omCtx.fillRect(6, 5, bigText ? 76 : 62, 19);
+    omCtx.fillStyle = '#f8fafc'; omCtx.font = `bold ${fpx(10)}px monospace`; omCtx.fillText('100x OM', 10, 18);
+    drawScaleBar(omCtx, w, h, fm, '#ffffff');
+
+    // 532 nm 綠色雷射準星
+    const lx = fm.ox + state.laserX * fm.S, ly = fm.oy + state.laserY * fm.S;
+    const glow = omCtx.createRadialGradient(lx, ly, 1, lx, ly, 12);
+    glow.addColorStop(0, 'rgba(74,222,128,0.95)'); glow.addColorStop(0.5, 'rgba(34,197,94,0.45)'); glow.addColorStop(1, 'rgba(34,197,94,0)');
+    omCtx.fillStyle = glow; omCtx.beginPath(); omCtx.arc(lx, ly, 12, 0, Math.PI*2); omCtx.fill();
+    omCtx.strokeStyle = '#4ade80'; omCtx.lineWidth = 1.2;
+    omCtx.beginPath();
+    omCtx.moveTo(lx-10, ly); omCtx.lineTo(lx-3, ly); omCtx.moveTo(lx+3, ly); omCtx.lineTo(lx+10, ly);
+    omCtx.moveTo(lx, ly-10); omCtx.lineTo(lx, ly-3); omCtx.moveTo(lx, ly+3); omCtx.lineTo(lx, ly+10);
+    omCtx.stroke();
+    omCtx.beginPath(); omCtx.arc(lx, ly, 2.4, 0, Math.PI*2); omCtx.fillStyle = '#dcfce7'; omCtx.fill();
+}
+
+function drawRamanOrPL() {
+    const { w, h } = resizeCanvas(ramanCanvas, 380, 240);
+    ramanCtx.clearRect(0, 0, w, h);
+
+    const spot = detectSpotAtLaser();
+    const tempQ = Math.max(0, Math.min(1, (state.z2Temp - 600) / 250));
+    const fwhm = 4.2 - tempQ * 1.1 + (state.physics.oxDefectLevel * 0.9);
+
+    let e2g = 0, a1g = 0, dk = 0, spotLbl = '裸 SiO₂ 基板';
+    if (spot.kind === 'moo2') { spotLbl = 'MoO₂ 雜相'; }
+    else if (spot.layer === 1) { e2g = 384.8; a1g = 403.8; dk = 19.0; spotLbl = '1L 單層'; }
+    else if (spot.layer === 2) { e2g = 383.6; a1g = 405.8; dk = 22.2; spotLbl = '2L 雙層'; }
+    else if (spot.layer >= 3) { e2g = 382.5; a1g = 407.7; dk = 25.2; spotLbl = '3L+ 多層'; }
+
+    // 更新下方品管卡片
+    const g = getOMGrowth();
+    document.getElementById('qc-size').textContent = `${Math.round(state.physics.avgSizeUm * g)} μm`;
+    document.getElementById('qc-cov').textContent  = `${Math.round(fieldCoverage(g) * 100)}%`;
+    document.getElementById('qc-dom').textContent  = state.physics.dominantLayer;
+    document.getElementById('qc-dk').textContent   = dk > 0 ? `${dk.toFixed(1)} cm⁻¹` : '--';
+    document.getElementById('qc-spot').textContent = spotLbl;
+    document.getElementById('qc-diag').textContent = `製程診斷：${state.physics.diag}`;
+
+    const padL = 36, padR = 14, padT = 22, padB = 38;
+    const pw = w - padL - padR, ph = h - padT - padB;
+    ramanCtx.strokeStyle = '#334155'; ramanCtx.lineWidth = 1.2;
+    ramanCtx.beginPath(); ramanCtx.moveTo(padL, padT); ramanCtx.lineTo(padL, padT + ph); ramanCtx.lineTo(padL + pw, padT + ph); ramanCtx.stroke();
+    ramanCtx.fillStyle = '#94a3b8'; ramanCtx.font = `${fpx(9)}px monospace`;
+    ramanCtx.save(); ramanCtx.translate(12, padT + ph * 0.72); ramanCtx.rotate(-Math.PI/2); ramanCtx.fillText('Intensity (a.u.)', 0, 0); ramanCtx.restore();
+
+    if (state.specMode === 'raman') {
+        document.getElementById('spec-head-title').textContent = '532 nm 拉曼光譜 (Raman)';
+        document.getElementById('spec-head-badge').textContent = dk > 0 ? `Δk = ${dk.toFixed(1)} cm⁻¹ (${spotLbl})` : spotLbl;
+
+        for (let wn = 340; wn <= 430; wn += 10) {
+            const x = padL + ((wn - 335) / 95) * pw;
+            ramanCtx.strokeStyle = 'rgba(51,65,85,0.4)';
+            ramanCtx.beginPath(); ramanCtx.moveTo(x, padT); ramanCtx.lineTo(x, padT + ph); ramanCtx.stroke();
+            if (wn % 20 === 0) {
+                ramanCtx.fillStyle = '#94a3b8'; ramanCtx.textAlign = 'center';
+                ramanCtx.fillText(`${wn}`, x, h - 22);
+            }
+        }
+        ramanCtx.fillText('Raman Shift (cm⁻¹)', padL + pw / 2, h - 5); ramanCtx.textAlign = 'left';
+
+        ramanCtx.beginPath();
+        const gamma = fwhm * 0.55;
+        for (let px = 0; px <= pw; px++) {
+            const wn = 335 + (px / pw) * 95;
+            let val = 0.04 + Math.sin(px * 1.8) * 0.01;
+            if (spot.kind === 'moo2') {
+                // MoO2 氧化物特徵峰 (~345 cm-1 與 ~363 cm-1)
+                val += 0.35 / (1 + Math.pow((wn - 345) / 3.5, 2)) + 0.62 / (1 + Math.pow((wn - 363) / 3.5, 2));
+            } else if (spot.layer > 0) {
+                val += (spot.layer === 1 ? 0.78 : 0.70) / (1 + Math.pow((wn - e2g) / gamma, 2));
+                val += (spot.layer === 1 ? 0.90 : 0.94) / (1 + Math.pow((wn - a1g) / (gamma * 1.08), 2));
+            }
+            const y = padT + ph - Math.min(0.98, Math.max(0.01, val)) * ph * 0.86;
+            px === 0 ? ramanCtx.moveTo(padL + px, y) : ramanCtx.lineTo(padL + px, y);
+        }
+        ramanCtx.strokeStyle = spot.kind === 'moo2' ? '#94a3b8' : spot.layer === 1 ? '#2dd4bf' : spot.layer === 2 ? '#38bdf8' : spot.layer >= 3 ? '#fb7185' : '#475569';
+        ramanCtx.lineWidth = 2.2; ramanCtx.stroke();
+
+        if (spot.layer > 0) {
+            const x1 = padL + ((e2g - 335) / 95) * pw, x2 = padL + ((a1g - 335) / 95) * pw;
+            ramanCtx.fillStyle = '#fde047'; ramanCtx.font = `bold ${fpx(10)}px monospace`; ramanCtx.textAlign = 'center';
+            ramanCtx.fillText('E¹₂g', x1, padT + 14); ramanCtx.fillText('A₁g', x2, padT + 8);
+            drawDoubleArrow(ramanCtx, x1 + 2, padT + ph * 0.36, x2 - 2, padT + ph * 0.36, '#fbbf24', `Δk=${dk.toFixed(1)}`);
+            ramanCtx.textAlign = 'left';
+        } else if (spot.kind === 'moo2') {
+            ramanCtx.fillStyle = '#f87171'; ramanCtx.font = `bold ${fpx(10)}px sans-serif`; ramanCtx.textAlign = 'center';
+            ramanCtx.fillText('偵測到 MoO₂ 氧化物雜相特徵峰（缺硫所致）', padL + pw / 2, padT + 14); ramanCtx.textAlign = 'left';
+        } else {
+            ramanCtx.fillStyle = '#94a3b8'; ramanCtx.font = `bold ${fpx(11)}px sans-serif`; ramanCtx.textAlign = 'center';
+            ramanCtx.fillText('裸 SiO₂ 基板（無 MoS₂ 特徵峰）', padL + pw / 2, padT + ph * 0.45); ramanCtx.textAlign = 'left';
+        }
+    } else {
+        // PL 光致發光光譜 (600 - 740 nm)
+        document.getElementById('spec-head-title').textContent = 'PL 光致發光光譜 (532 nm 激發)';
+        document.getElementById('spec-head-badge').textContent = spot.layer === 1 ? '強直接能隙 ~670 nm (1.85 eV)' : spot.layer > 1 ? '間接能隙 PL 淬滅' : spotLbl;
+
+        for (let nm = 600; nm <= 740; nm += 20) {
+            const x = padL + ((nm - 600) / 140) * pw;
+            ramanCtx.strokeStyle = 'rgba(51,65,85,0.4)';
+            ramanCtx.beginPath(); ramanCtx.moveTo(x, padT); ramanCtx.lineTo(x, padT + ph); ramanCtx.stroke();
+            ramanCtx.fillStyle = '#94a3b8'; ramanCtx.textAlign = 'center'; ramanCtx.fillText(`${nm}`, x, h - 22);
+        }
+        ramanCtx.fillText('Wavelength (nm)', padL + pw / 2, h - 5); ramanCtx.textAlign = 'left';
+
+        ramanCtx.beginPath();
+        for (let px = 0; px <= pw; px++) {
+            const nm = 600 + (px / pw) * 140;
+            let val = 0.04 + Math.sin(px * 1.9) * 0.01;
+            if (spot.layer === 1) {
+                const qMult = Math.max(0.4, 1 - state.physics.oxDefectLevel * 0.35);
+                val += 0.90 * qMult * Math.exp(-Math.pow((nm - 670) / 14, 2)) + 0.14 * qMult * Math.exp(-Math.pow((nm - 620) / 10, 2));
+            } else if (spot.layer === 2) {
+                val += 0.22 * Math.exp(-Math.pow((nm - 678) / 18, 2));
+            } else if (spot.layer >= 3) {
+                val += 0.06 * Math.exp(-Math.pow((nm - 686) / 22, 2));
+            }
+            const y = padT + ph - Math.min(0.98, Math.max(0.01, val)) * ph * 0.86;
+            px === 0 ? ramanCtx.moveTo(padL + px, y) : ramanCtx.lineTo(padL + px, y);
+        }
+        ramanCtx.strokeStyle = spot.layer === 1 ? '#f43f5e' : spot.layer === 2 ? '#fb923c' : '#64748b';
+        ramanCtx.lineWidth = 2.4; ramanCtx.stroke();
+
+        if (spot.layer === 1) {
+            const xA = padL + ((670 - 600) / 140) * pw;
+            ramanCtx.fillStyle = '#fda4af'; ramanCtx.font = `bold ${fpx(10)}px monospace`; ramanCtx.textAlign = 'center';
+            ramanCtx.fillText('A-Exciton (670 nm / 1.85 eV)', xA, padT + 12); ramanCtx.textAlign = 'left';
+        } else {
+            ramanCtx.fillStyle = '#94a3b8'; ramanCtx.font = `bold ${fpx(11)}px sans-serif`; ramanCtx.textAlign = 'center';
+            ramanCtx.fillText(spot.layer > 1 ? '多層轉為間接能隙，PL 發光大幅淬滅' : '無 PL 發光訊號', padL + pw / 2, padT + ph * 0.45);
+            ramanCtx.textAlign = 'left';
+        }
+    }
+}
+
+// ============================================================================
+// 四、動態製程時序圖 & Arrhenius 曲線
+// ============================================================================
+function renderMonitorCanvas() {
+    const { w, h } = resizeCanvas(monitorCanvas, 620, 320);
+    monitorCtx.clearRect(0, 0, w, h);
+
+    if (state.activeTab === 'recipe') {
+        const padL = 44, padR = 40, padT = 28, padB = 30, pw = w - padL - padR, ph = h - padT - padB;
+        const tot = state.totalMin;
+        const mapX = m => padL + (m / tot) * pw;
+        const mapT = t => padT + ph - (t / 900) * ph;
+        const mapF = f => padT + ph - (f / 550) * ph;
+
+        // 階段分隔線
+        state.stageBounds.forEach((b, i) => {
+            const x = mapX(b.start);
+            monitorCtx.strokeStyle = 'rgba(51,65,85,0.45)'; monitorCtx.lineWidth = 1;
+            monitorCtx.beginPath(); monitorCtx.moveTo(x, padT); monitorCtx.lineTo(x, padT + ph); monitorCtx.stroke();
+            monitorCtx.fillStyle = '#94a3b8'; monitorCtx.font = `${fpx(9)}px monospace`;
+            monitorCtx.fillText(`S${i+1}`, x + 3, h - 14);
+        });
+        monitorCtx.fillStyle = '#94a3b8'; monitorCtx.font = `${fpx(9)}px monospace`;
+        monitorCtx.fillText(`0 min`, padL, h - 3);
+        monitorCtx.fillText(`${tot.toFixed(0)} min`, padL + pw - 32, h - 3);
+        monitorCtx.fillStyle = '#f87171'; monitorCtx.fillText('900°C', 4, padT + 4); monitorCtx.fillText('25°C', 8, padT + ph);
+        monitorCtx.fillStyle = '#38bdf8'; monitorCtx.fillText('500', w - 30, padT + 4); monitorCtx.fillText('sccm', w - 34, padT + 14);
+
+        const b = state.stageBounds;
+        // Ar 流量曲線
+        monitorCtx.beginPath();
+        monitorCtx.moveTo(mapX(0), mapF(0)); monitorCtx.lineTo(mapX(b[0].end), mapF(0));
+        monitorCtx.lineTo(mapX(b[1].start), mapF(500)); monitorCtx.lineTo(mapX(b[1].end), mapF(500));
+        monitorCtx.lineTo(mapX(b[2].start), mapF(state.arFlow)); monitorCtx.lineTo(mapX(b[5].end), mapF(state.arFlow));
+        monitorCtx.lineTo(mapX(b[6].start), mapF(500)); monitorCtx.lineTo(mapX(b[6].end), mapF(500));
+        monitorCtx.lineTo(mapX(b[7].start), mapF(0)); monitorCtx.lineTo(mapX(tot), mapF(0));
+        monitorCtx.strokeStyle = '#38bdf8'; monitorCtx.lineWidth = 2; monitorCtx.stroke();
+
+        // Zone 2 / Zone 1 溫度：直接取樣製程模型，與 HUD 讀值一致
+        [[1, '#ef4444', 2.4], [0, '#f59e0b', 2]].forEach(([k, color, lw]) => {
+            monitorCtx.beginPath();
+            b.forEach((seg, i) => {
+                for (let j = 0; j <= 24; j++) {
+                    const x = mapX(seg.start + seg.dur * j / 24), y = mapT(thermalAt(i + 1, j / 24)[k]);
+                    (i === 0 && j === 0) ? monitorCtx.moveTo(x, y) : monitorCtx.lineTo(x, y);
+                }
+            });
+            monitorCtx.strokeStyle = color; monitorCtx.lineWidth = lw; monitorCtx.stroke();
+        });
+
+        // 游標線
+        const cx = mapX(state.curMin);
+        monitorCtx.strokeStyle = '#2dd4bf'; monitorCtx.lineWidth = 2; monitorCtx.setLineDash([4, 3]);
+        monitorCtx.beginPath(); monitorCtx.moveTo(cx, padT - 4); monitorCtx.lineTo(cx, padT + ph); monitorCtx.stroke(); monitorCtx.setLineDash([]);
+
+        monitorCtx.font = `bold ${fpx(10)}px sans-serif`;
+        monitorCtx.fillStyle = '#ef4444'; monitorCtx.fillText('━ Zone 2', padL + 6, 15);
+        monitorCtx.fillStyle = '#f59e0b'; monitorCtx.fillText('━ Zone 1', padL + 75, 15);
+        monitorCtx.fillStyle = '#38bdf8'; monitorCtx.fillText('━ Ar 流量', padL + 145, 15);
+    } else if (state.activeTab === 'arrhenius') {
+        const padL = 46, padR = 20, padT = 26, padB = 34, pw = w - padL - padR, ph = h - padT - padB;
+        monitorCtx.strokeStyle = '#475569'; monitorCtx.lineWidth = 1.5;
+        monitorCtx.beginPath(); monitorCtx.moveTo(padL, padT); monitorCtx.lineTo(padL, padT + ph); monitorCtx.lineTo(padL + pw, padT + ph); monitorCtx.stroke();
+
+        const xGas = padL + pw * 0.24, xMass = padL + pw * 0.56;
+        monitorCtx.fillStyle = 'rgba(239,68,68,0.08)'; monitorCtx.fillRect(padL, padT, xGas - padL, ph);
+        monitorCtx.fillStyle = 'rgba(245,158,11,0.08)'; monitorCtx.fillRect(xGas, padT, xMass - xGas, ph);
+        monitorCtx.fillStyle = 'rgba(45,212,191,0.08)'; monitorCtx.fillRect(xMass, padT, padL + pw - xMass, ph);
+
+        monitorCtx.font = `bold ${fpx(10)}px sans-serif`;
+        monitorCtx.fillStyle = '#f87171'; monitorCtx.fillText('氣相成核區', padL + 6, padT + 15);
+        monitorCtx.fillStyle = '#fbbf24'; monitorCtx.fillText('質量傳輸限制區', xGas + 8, padT + 15);
+        monitorCtx.fillStyle = '#2dd4bf'; monitorCtx.fillText('表面反應限制區', xMass + 8, padT + 15);
+
+        const curve = n => n < 0.24 ? 0.24 + 0.30 * Math.pow((0.24 - n) / 0.24, 2)
+            : n < 0.56 ? 0.24 + 0.05 * Math.pow((n - 0.24) / 0.32, 2)
+            : 0.29 + (n - 0.56) / 0.44 * 0.60;
+        monitorCtx.beginPath();
+        for (let n = 0.01; n <= 0.985; n += 0.005) { const x = padL + n * pw, y = padT + ph * curve(n); n === 0.01 ? monitorCtx.moveTo(x, y) : monitorCtx.lineTo(x, y); }
+        monitorCtx.strokeStyle = '#38bdf8'; monitorCtx.lineWidth = 2.6; monitorCtx.stroke();
+
+        const invT = 1000 / (state.z2Temp + 273.15);
+        const normX = Math.max(0.02, Math.min(0.98, (invT - 0.86) / (1.17 - 0.86)));
+        const dotX = padL + normX * pw, dotY = padT + ph * curve(normX);
+        document.getElementById('mon-footer').textContent = `目前 ${state.z2Temp}°C 位於` + (normX < 0.24 ? '氣相成核區：氣相中先成核產生微粒，薄膜品質與速率下降。'
+            : normX < 0.56 ? '質量傳輸限制區：速率取決於前驅物穿越邊界層的擴散，對溫度較不敏感。'
+            : '表面反應限制區：速率取決於表面化學反應，斜率 = −Ea/k，對溫度非常敏感。') + '（分區位置為示意）';
+
+        monitorCtx.beginPath(); monitorCtx.arc(dotX, dotY, 6, 0, Math.PI * 2); monitorCtx.fillStyle = '#f43f5e'; monitorCtx.fill();
+        monitorCtx.strokeStyle = '#ffffff'; monitorCtx.lineWidth = 2; monitorCtx.stroke();
+        monitorCtx.fillStyle = '#ffffff'; monitorCtx.font = `bold ${fpx(10)}px monospace`;
+        monitorCtx.fillText(`T = ${state.z2Temp}°C`, Math.min(w - 78, dotX + 8), dotY - 6);
+
+        monitorCtx.fillStyle = '#94a3b8'; monitorCtx.font = `${fpx(10)}px monospace`;
+        monitorCtx.fillText('1000 / T (K⁻¹)   [高溫 ← → 低溫]', padL + pw * 0.26, h - 10);
+        monitorCtx.save(); monitorCtx.translate(15, padT + ph * 0.72); monitorCtx.rotate(-Math.PI/2); monitorCtx.fillText('ln (Growth Rate)', 0, 0); monitorCtx.restore();
+    }
+}
+
+// ============================================================================
+// 五、CVD 原理：八步驟表面沉積動畫 (對應講義 10.2.1 與圖 10.4、10.5)
+// ============================================================================
+const THEORY = [
+    ['① 氣體導入', '前驅物隨載氣進入反應器，在主流區 (Forced Convection) 往下游流動。'],
+    ['② 擴散過邊界層', '靠近基板的氣流幾乎靜止，前驅物只能靠濃度梯度擴散穿過邊界層。高溫時這一步最慢，即「質量傳輸限制」。'],
+    ['③ 表面吸附', '前驅物附著在表面。物理吸附的鍵能通常小於 0.5 eV，容易移動；化學吸附通常大於 2 eV，幾乎不移動。'],
+    ['④ 表面遷移', '吸附分子在表面跳躍移動。遷移率越高，階梯覆蓋與溝槽填充越好；MoS₂ 的晶疇也會越大。'],
+    ['⑤ 表面反應', '前驅物在表面反應生成固態產物。低溫時這一步最慢，即「表面反應限制」，速率依 exp(−Ea/kT) 變化。'],
+    ['⑥ 成核成島', '固態產物聚成晶核，再長成孤立的島。成核點越少，單一晶疇能長得越大。'],
+    ['⑦ 島合併成膜', '島與島相接，合併成連續薄膜。MoS₂ 晶疇相遇時，可能在同一層接成晶界，也可能一片疊到另一片上，形成局部雙層。'],
+    ['⑧ 副產物排出', '氣態副產物（此處為 SO₂）脫附，反向擴散穿過邊界層，再隨氣流排出反應器。']
+];
+const theory = { step: 0, p: 0, t: 0, pinned: false };
+
+function buildTheorySteps() {
+    const box = document.getElementById('theory-steps');
+    THEORY.forEach(([name], i) => {
+        const b = document.createElement('button');
+        b.className = 'mini-btn'; b.id = `th-${i}`; b.textContent = name;
+        b.onclick = () => {
+            theory.pinned = !(theory.pinned && theory.step === i);
+            theory.step = i; theory.p = 0; updateTheoryUI();
+        };
+        box.appendChild(b);
+    });
+    updateTheoryUI();
+}
+function updateTheoryUI() {
+    THEORY.forEach((_, i) => { document.getElementById(`th-${i}`).className = 'mini-btn' + (i === theory.step ? (theory.pinned ? ' active-sky' : ' active-teal') : ''); });
+    document.getElementById('theory-desc').textContent = THEORY[theory.step][1];
+}
+
+function renderTheory(dt) {
+    // 與製程時間軸無關，獨立播放
+    theory.t += dt; theory.p += dt / 4;
+    if (theory.p >= 1) {
+        theory.p = 0;
+        if (!theory.pinned) { theory.step = (theory.step + 1) % THEORY.length; updateTheoryUI(); }
+    }
+    const { w, h } = resizeCanvas(theoryCanvas, 620, 250);
+    const c = theoryCtx, s = theory.step, p = theory.p;
+    const e = p * p * (3 - 2 * p);
+    const surf = h * 0.80, bl = h * 0.40, n = 6;
+    const siteX = i => w * (0.12 + 0.152 * i);
+    const MO = '#c084fc', SU = '#fcd34d', FILM = '#2dd4bf', BY = '#94a3b8';
+    c.clearRect(0, 0, w, h);
+
+    // 背景：主流區、邊界層、基板
+    c.fillStyle = 'rgba(56,189,248,0.05)'; c.fillRect(0, 0, w, bl);
+    c.fillStyle = s === 1 || s === 7 ? 'rgba(45,212,191,0.16)' : 'rgba(45,212,191,0.07)'; c.fillRect(0, bl, w, surf - bl);
+    c.setLineDash([5, 4]); c.strokeStyle = 'rgba(45,212,191,0.6)'; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(0, bl); c.lineTo(w, bl); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#1e3a8a'; c.fillRect(0, surf, w, h - surf);
+    c.font = `bold ${fpx(11)}px sans-serif`;
+    c.fillStyle = '#38bdf8'; c.fillText('主流區　氣流方向 →', 10, 16);
+    c.fillStyle = '#5eead4'; c.fillText('邊界層', 10, bl + 15);
+    c.fillStyle = '#bfdbfe'; c.fillText('SiO₂/Si 基板', 10, h - 14);
+    [[MO, 'MoO₃₋ₓ'], [SU, 'S'], [FILM, 'MoS₂'], [BY, 'SO₂']].forEach(([col, t], i) => {
+        const x = w - 236 + i * 62;
+        drawSphere(c, x, 12, 4, col); c.fillStyle = '#cbd5e1'; c.font = `${fpx(10)}px sans-serif`; c.fillText(t, x + 7, 16);
+    });
+    // 載氣流線
+    const t = theory.t;
+    for (let i = 0; i < 9; i++) {
+        const x = (t * 70 + i * w / 9) % w, y = 34 + (i * 37) % Math.max(10, bl - 46);
+        c.strokeStyle = 'rgba(56,189,248,0.35)'; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + 16, y); c.stroke();
+    }
+
+    const pair = (x, y, gap = 9) => { drawSphere(c, x - gap / 2, y, 5.5, MO); drawSphere(c, x + gap / 2, y, 4, SU); };
+    const island = (x, half) => { c.fillStyle = FILM; c.beginPath(); c.roundRect(x - half, surf - 9, half * 2, 9, Math.min(4, half)); c.fill(); };
+    const top = i => 38 + (i * 23) % Math.max(8, bl - 52);
+    const rest = surf - 6;
+    const hop = [0.030, -0.030, 0.030, -0.030, 0.030, -0.030]; // 兩兩遷移靠攏
+
+    for (let i = 0; i < n; i++) {
+        const x = siteX(i), xm = x + hop[i] * w;
+        if (s === 0) pair(-30 + (x + 30) * e, top(i));
+        else if (s === 1) pair(x, top(i) + (rest - 26 - top(i)) * e);
+        else if (s === 2) {
+            const y = Math.min(rest, rest - 26 + 26 * Math.min(1, p * 2.2)); pair(x, y);
+            if (p > 0.45) { c.strokeStyle = `rgba(253,224,71,${1 - p})`; c.lineWidth = 1.5; c.beginPath(); c.arc(x, rest, 8 + (p - 0.45) * 26, Math.PI, 0); c.stroke(); }
+        } else if (s === 3) {
+            pair(x + (xm - x) * e, rest - Math.abs(Math.sin(p * Math.PI * 4)) * 11);
+        } else if (s === 4) {
+            if (p < 0.5) pair(xm, rest, 9 * (1 - p));
+            else { island(xm, 7); drawSphere(c, xm, surf - 16 - (p - 0.5) * 20, 4, BY); }
+            if (p > 0.35 && p < 0.65) { c.fillStyle = `rgba(251,191,36,${0.5 - Math.abs(p - 0.5) * 3})`; c.beginPath(); c.arc(xm, rest, 17, 0, Math.PI * 2); c.fill(); }
+        } else if (s === 5) island(xm, 7 + e * w * 0.026);
+        else if (s === 6) island(xm, 7 + w * 0.026 + e * w * 0.115);
+    }
+    if (s === 7) {
+        c.fillStyle = FILM; c.fillRect(0, surf - 9, w, 9);
+        for (let i = 0; i < n; i++) {
+            const up = Math.min(1, p / 0.6), out = Math.max(0, (p - 0.6) / 0.4);
+            const x = siteX(i) + out * out * w, y = surf - 16 + (top(i) - surf + 16) * up;
+            drawSphere(c, x, y, 5, BY); c.fillStyle = '#e2e8f0'; c.font = `${fpx(10)}px monospace`; c.fillText('SO₂', x + 8, y + 3);
+        }
+    }
+    // 進度條
+    c.fillStyle = '#1e293b'; c.fillRect(0, h - 3, w, 3);
+    c.fillStyle = theory.pinned ? '#38bdf8' : '#2dd4bf'; c.fillRect(0, h - 3, w * (s + p) / THEORY.length, 3);
+}
+
+// ============================================================================
+// 六、階梯覆蓋與溝槽填充 (對應講義 10.2.3：到達角、表面遷移率、dep/etch/dep、HDP-CVD)
+//     以 level-set 追蹤薄膜表面；phi > 0 為氣體、phi < 0 為固體，單位為網格
+// ============================================================================
+const GF = { W: 160, H: 124, yS: 66, D: 52, rays: 36 };
+const gap = { mode: 'dep', ar: 2, mob: 0.1, angle: 90, lowP: false, playing: true, t: 0, phase: 'dep', phaseLeft: 0, cycle: 1, etched: 0, done: false, closed: false, m: {}, voidPct: 0, acc: 0 };
+const GAP_TOTAL = 56;
+
+function gapReset() {
+    const { W, H, yS, D } = GF, N = W * H;
+    const half = D / gap.ar / 2, dx = D / 2 * Math.tan((90 - gap.angle) * Math.PI / 180);
+    const ht = half + dx, hb = Math.max(3, half - dx), cx = (W - 1) / 2, yB = yS + D;
+    const line = [[-60, yS], [cx - ht, yS], [cx - hb, yB], [cx + hb, yB], [cx + ht, yS], [W + 60, yS]];
+    gap.geo = { ht, hb, cx, yB, w: half * 2 };
+    gap.base = new Float32Array(N); gap.age = new Float32Array(N).fill(-1);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        let d = 1e9;
+        for (let i = 0; i < 5; i++) {
+            const [ax, ay] = line[i], [bx, by] = line[i + 1], vx = bx - ax, vy = by - ay;
+            const u = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy)));
+            d = Math.min(d, Math.hypot(x - ax - u * vx, y - ay - u * vy));
+        }
+        const wallHalf = ht + (hb - ht) * (y - yS) / D;
+        const gas = y < yS || (y < yB && Math.abs(x - cx) < wallHalf);
+        gap.base[y * W + x] = gas ? d : -d;
+    }
+    gap.phi = gap.base.slice();
+    Object.assign(gap, { t: 0, acc: 0, phase: 'dep', phaseLeft: gapDepLen(), cycle: 1, done: false, closed: false, voidPct: 0, m: gapMeasure(), playing: true });
+    updateGapUI();
+}
+function gapDepLen() { return Math.max(3, Math.min(9, gap.geo.w * 0.2)); }
+
+function gapSample(p, x, y) {
+    const { W, H } = GF;
+    x = Math.max(0, Math.min(W - 1.001, x)); y = Math.max(0, Math.min(H - 1.001, y));
+    const i = x | 0, j = y | 0, fx = x - i, fy = y - j, k = j * W + i;
+    return (p[k] * (1 - fx) + p[k + 1] * fx) * (1 - fy) + (p[k + W] * (1 - fx) + p[k + W + 1] * fx) * fy;
+}
+// 與上方開放空間相連的氣體區；不相連者即為封閉孔洞
+function gapConnected(phi) {
+    const { W, H } = GF, seen = new Uint8Array(W * H), stack = [];
+    for (let x = 0; x < W; x++) { seen[x] = 1; stack.push(x); }
+    while (stack.length) {
+        const k = stack.pop(), x = k % W;
+        const go = q => { if (q >= 0 && q < W * H && !seen[q] && phi[q] > 0) { seen[q] = 1; stack.push(q); } };
+        if (x > 0) go(k - 1); if (x < W - 1) go(k + 1); go(k - W); go(k + W);
+    }
+    return seen;
+}
+function gapReinit(phi) {
+    const { W, H } = GF, N = W * H, d = new Float32Array(N).fill(1e4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const k = y * W + x, p = phi[k]; let a = 1e4, b = 1e4;
+        const t = q => p * phi[q] <= 0 ? Math.abs(p) / Math.max(1e-6, Math.abs(p - phi[q])) : 1e4;
+        if (x > 0) a = Math.min(a, t(k - 1)); if (x < W - 1) a = Math.min(a, t(k + 1));
+        if (y > 0) b = Math.min(b, t(k - W)); if (y < H - 1) b = Math.min(b, t(k + W));
+        if (a < 1e4 || b < 1e4) d[k] = a * b / Math.hypot(a, b) || 0;
+    }
+    const S = Math.SQRT2;
+    const rel = (k, q, c) => { if (d[q] + c < d[k]) d[k] = d[q] + c; };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x; if (x) rel(k, k - 1, 1); if (y) { rel(k, k - W, 1); if (x) rel(k, k - W - 1, S); if (x < W - 1) rel(k, k - W + 1, S); } }
+    for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const k = y * W + x; if (x < W - 1) rel(k, k + 1, 1); if (y < H - 1) { rel(k, k + W, 1); if (x) rel(k, k + W - 1, S); if (x < W - 1) rel(k, k + W + 1, S); } }
+    for (let k = 0; k < N; k++) phi[k] = phi[k] < 0 ? -d[k] : d[k];
+}
+// 由表面點往四周投射，回傳：上半球開放比例、下半球局部開放比例、近垂直方向開放比例
+function gapView(phi, x, y) {
+    const { W, rays } = GF; let up = 0, dn = 0, ver = 0, nv = 5;
+    const trace = (cx, cy, limit) => {
+        let s = 0.6;
+        while (s < limit) {
+            let px = x + cx * s; const py = y + cy * s;
+            if (py < 0) return true;
+            if (px < 0) px = -px; if (px > W - 1) px = 2 * (W - 1) - px; // 左右邊界視為鏡射
+            if (px < 0 || px > W - 1) return true;
+            const p = gapSample(phi, px, py);
+            if (p < 0.15) return false;
+            s += Math.max(0.6, p * 0.88);
+        }
+        return true;
+    };
+    for (let i = 0; i < rays; i++) {
+        const a = (i + 0.5) / rays * Math.PI * 2, cx = Math.cos(a), cy = Math.sin(a);
+        if (cy < 0) { if (trace(cx, cy, 1e3)) up++; } else if (trace(cx, cy, 12)) dn++;
+    }
+    for (let i = -2; i <= 2; i++) { const a = i * 0.05; if (trace(Math.sin(a), -Math.cos(a), 1e3)) ver++; } // 近垂直入射的離子
+    return { up: up / (rays / 2), dn: dn / (rays / 2), ver: ver / nv };
+}
+function gapStep(dt) {
+    const { W, H } = GF, phi = gap.phi, next = phi.slice(), conn = gapConnected(phi);
+    const etch = gap.phase === 'etch';
+    for (let y = 1; y < H - 1; y++) for (let x = 0; x < W; x++) {
+        const k = y * W + x, p = phi[k];
+        if (p > 1.8 || p < -1.8) continue;
+        let nx = (x < W - 1 ? phi[k + 1] : phi[k]) - (x > 0 ? phi[k - 1] : phi[k]), ny = phi[k + W] - phi[k - W];
+        const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+        const sx = x + nx * (1.3 - p), sy = y + ny * (1.3 - p);
+        const c = Math.max(0, Math.min(H - 1, Math.round(sy))) * W + Math.max(0, Math.min(W - 1, Math.round(sx)));
+        if (!(conn[c] || conn[k])) continue; // 已封閉的孔洞不再有前驅物進入
+        const v = gapView(phi, sx, sy), up = Math.max(0, -ny), sin2 = 2 * up * Math.sqrt(1 - up * up);
+        const sputter = v.ver * up * (0.3 + 1.5 * sin2 * sin2); // 濺射產率在約 45° 斜面最高
+        let F;
+        const redep = sy > GF.yS + 1 ? v.ver * up : 0; // 轉角被濺射出的材料有一部分落回溝槽底部
+        if (etch) F = -sputter + 0.3 * redep;
+        else if (gap.mode === 'hdp') F = 0.06 * v.up + 1.0 * v.ver * up - 0.85 * sputter + 0.6 * redep;
+        else {
+            // 高壓：分子碰撞頻繁，轉角可接收約 270° 的到達角；低壓：平均自由徑長，只接收上方 180°
+            const arrive = v.up + (gap.lowP ? 0 : v.dn * v.up);
+            F = (1 - gap.mob) * arrive + gap.mob;
+        }
+        const lap = (x < W - 1 ? phi[k + 1] : p) + (x > 0 ? phi[k - 1] : p) + phi[k + W] + phi[k - W] - 4 * p;
+        next[k] = p - F * dt + 0.12 * dt * lap; // 微量平滑，抑制網格雜訊
+    }
+    for (let k = 0; k < W * H; k++) if (next[k] > gap.base[k]) next[k] = gap.base[k]; // 回蝕不會挖到底下結構
+    gapReinit(next);
+    for (let k = 0; k < W * H; k++) {
+        if (next[k] >= 0) gap.age[k] = -1; else if (gap.age[k] < 0 && gap.base[k] > 0) gap.age[k] = gap.mode === 'ded' ? gap.cycle * 5 : gap.t;
+    }
+    gap.phi = next;
+}
+// 講義圖 10.9：a 平面、b 側壁、c 側壁最厚處、d 底部
+function gapMeasure() {
+    const { W, yS, D } = GF, g = gap.geo, phi = gap.phi;
+    const zero = (x, y, dx, dy, max) => { let s = 0; while (s < max && gapSample(phi, x + dx * s, y + dy * s) < 0) s += 0.25; return s; };
+    const wall = y => g.cx - (g.ht + (g.hb - g.ht) * Math.max(0, y - yS) / D);
+    const a = zero(3, yS, 0, -1, 60), d = zero(g.cx, g.yB, 0, -1, D + 50);
+    const b = zero(wall(yS + D / 2) + 0.01, yS + D / 2, 1, 0, g.w);
+    let c = b;
+    for (let y = yS - Math.max(0, a - 2); y < yS + D / 2; y += 2) c = Math.max(c, zero(wall(y) + 0.01, y, 1, 0, g.w));
+    return { a, b, c, d };
+}
+function gapAdvance(units) {
+    let left = units;
+    while (left > 1e-6 && !gap.done) {
+        const dt = Math.min(0.4, left); left -= dt;
+        gapStep(dt); gap.t += dt;
+        const { W } = GF, conn = gapConnected(gap.phi);
+        let hole = 0, tot = 0;
+        for (let k = 0; k < gap.phi.length; k++) {
+            if (gap.base[k] > 0 && k >= GF.yS * W) tot++;
+            if (gap.phi[k] > 0 && !conn[k]) hole++;
+        }
+        gap.voidPct = hole / tot * 100;
+        // 溝槽頂端是否仍開口
+        let open = false; const cx = Math.round(gap.geo.cx);
+        for (let y = GF.yS + GF.D - 2; y > GF.yS - 2; y--) if (conn[y * W + cx]) { open = true; break; }
+        if (conn[Math.round(GF.yS + GF.D / 2) * W + cx]) gap.m = gapMeasure();
+        if (!open) gap.closed = true;
+        if (gap.mode === 'ded') {
+            gap.phaseLeft -= dt;
+            if (gap.phaseLeft <= 0) {
+                if (gap.phase === 'dep') { if (!gap.closed) { gap.phase = 'etch'; gap.phaseLeft = gapDepLen() * 0.8; } else gap.phaseLeft = 1e9; }
+                else { gap.phase = 'dep'; gap.cycle++; gap.phaseLeft = gapDepLen(); }
+            }
+        }
+        const top = gapMeasure().a;
+        if (top >= GAP_TOTAL || (gap.closed && gap.phase === 'dep' && top > 14) || gap.t > 160) { gap.done = true; }
+    }
+}
+function setGap(key, val) {
+    if (key === 'ar' || key === 'mob' || key === 'angle') val = parseFloat(val);
+    gap[key] = val; gapReset();
+}
+function toggleGapPlay() { if (gap.done) gapReset(); else { gap.playing = !gap.playing; updateGapUI(); } }
+function gapPreset(mode, ar, mob, lowP, angle) { Object.assign(gap, { mode, ar, mob, lowP, angle }); gapReset(); }
+
+function updateGapUI() {
+    const $ = id => document.getElementById(id), g = gap, m = g.m;
+    [['dep', 'gap-m-dep'], ['ded', 'gap-m-ded'], ['hdp', 'gap-m-hdp']].forEach(([k, id]) => $(id).classList.toggle('active', g.mode === k));
+    $('gap-p-hi').classList.toggle('active', !g.lowP); $('gap-p-lo').classList.toggle('active', g.lowP);
+    ['ar', 'mob', 'angle'].forEach(k => { $('gap-' + k).value = g[k]; });
+    $('gap-ar-v').textContent = `${g.ar.toFixed(1)} : 1`; $('gap-mob-v').textContent = `${Math.round(g.mob * 100)}%`; $('gap-angle-v').textContent = `${g.angle}°`;
+    const hdp = g.mode === 'hdp';
+    $('gap-mob').disabled = hdp; $('gap-p-hi').disabled = hdp; $('gap-p-lo').disabled = hdp;
+    $('gap-play').textContent = g.done ? '↺ 重播' : g.playing ? '❚❚ 暫停' : '▶ 播放';
+    const pct = (x, y) => y > 1 ? `${Math.round(x / y * 100)}%` : '--';
+    $('gap-side').textContent = pct(m.b, m.a); $('gap-bot').textContent = pct(m.d, m.a);
+    $('gap-conf').textContent = pct(m.b, m.c); $('gap-over').textContent = m.a > 1 && m.b > 0.7 ? `${Math.round((m.c - m.b) / m.b * 100)}%` : '--';
+    const hasVoid = g.voidPct > 2, seam = !hasVoid && g.voidPct > 0.4, el = $('gap-void');
+    el.textContent = hasVoid ? '有孔洞' : seam && g.closed ? '僅剩細縫' : g.closed ? '填滿' : g.done ? '未封口' : '沉積中';
+    el.className = 'v ' + (hasVoid ? 'text-rose' : seam && g.closed ? 'text-amber' : g.closed ? 'text-emerald' : 'text-sky');
+    let msg;
+    if (hasVoid) msg = `頂端懸突先封口，留下孔洞（約占溝槽截面 ${g.voidPct.toFixed(1)}%）。孔洞若在 ILD0，後續填入的鎢可能使相鄰接觸插塞短路。可提高表面遷移率、降低深寬比、讓側壁傾斜，或改用沉積／回蝕／沉積與 HDP-CVD。`;
+    else if (g.closed && seam) msg = `溝槽幾乎填滿，中央只剩約 ${g.voidPct.toFixed(1)}% 的細縫。` + (g.mode === 'ded' ? '同樣條件切換成「單次沉積」比較，孔洞會大得多。' : '把側壁角度調回 90° 比較，孔洞會大得多。');
+    else if (g.closed) msg = g.mode === 'hdp' ? '離子轟擊持續削去轉角，開口保持張開，薄膜由下而上填滿溝槽。'
+        : g.mode === 'ded' ? '回蝕削掉懸突並把開口修成斜面，加大到達角，後續沉積因此能填滿溝槽。'
+        : g.mob > 0.8 ? '表面遷移率高，薄膜近似等厚成長，兩側壁在中央會合而填滿。O₃-TEOS 與鎢 CVD 屬於這一類。' : '溝槽已填滿，沒有明顯孔洞。';
+    else if (g.phase === 'etch') msg = `第 ${g.cycle} 次回蝕：Ar 離子濺射優先削去約 45° 的轉角，讓開口變寬。`;
+    else if (g.mode === 'hdp') msg = 'HDP-CVD（數 mTorr）：沉積與離子濺射同時進行。水平面淨成長，轉角被持續削去。';
+    else msg = g.mob > 0.8 ? '前驅物能在表面充分移動，各處厚度接近（保形沉積）。'
+        : g.lowP ? '低壓、低遷移率：平均自由徑長，前驅物只從上方 180° 到達。懸突較小，但側壁與底部因遮蔽而較薄。'
+        : '高壓、低遷移率：頂端轉角的到達角約 270°，平面為 180°，底部轉角只有 90°，因此頂端長得最快而形成懸突。';
+    $('gap-desc').textContent = msg;
+}
+
+function renderGap(dt) {
+    if (gap.playing && !gap.done) {
+        gap.acc += dt * (gap.mode === 'dep' ? 5 : 9);
+        if (gap.acc >= 0.4) { gapAdvance(Math.min(gap.acc, 0.8)); gap.acc = 0; updateGapUI(); }
+    }
+    const { w, h } = resizeCanvas(gapCanvas, 620, 330), c = gapCtx, { W, H, yS, D } = GF;
+    c.clearRect(0, 0, w, h);
+    const sc = Math.min(w / W, h / H), ox = (w - W * sc) / 2, oy = h - H * sc;
+    const PW = Math.round(W * sc), PH = Math.round(H * sc);
+    if (!gap.img || gap.img.width !== PW || gap.img.height !== PH) {
+        gap.buf = document.createElement('canvas'); gap.buf.width = PW; gap.buf.height = PH; gap.img = gap.buf.getContext('2d').createImageData(PW, PH);
+    }
+    const px = gap.img.data, conn = gap.closed ? gapConnected(gap.phi) : null;
+    for (let j = 0, q = 0; j < PH; j++) for (let i = 0; i < PW; i++, q += 4) {
+        const x = i / sc, y = j / sc, p = gapSample(gap.phi, x, y), b = gapSample(gap.base, x, y);
+        const near = Math.min(H - 1, Math.round(y)) * W + Math.min(W - 1, Math.round(x));
+        const solid = Math.max(0, Math.min(1, 0.5 - p * sc)), sub = Math.max(0, Math.min(1, 0.5 - b * sc));
+        let r = 9, g = 18, bl = 36;
+        if (conn && p > 0.7 && !conn[near]) { r = 159; g = 38; bl = 62; }
+        const band = Math.floor(Math.max(0, gap.age[near]) / 5) & 1;
+        const fr = band ? 38 : 45, fg = band ? 180 : 212, fb = band ? 164 : 191;
+        r += (fr - r) * solid; g += (fg - g) * solid; bl += (fb - bl) * solid;
+        px[q] = r + (51 - r) * sub; px[q + 1] = g + (65 - g) * sub; px[q + 2] = bl + (120 - bl) * sub; px[q + 3] = 255;
+    }
+    gap.buf.getContext('2d').putImageData(gap.img, 0, 0);
+    c.drawImage(gap.buf, ox, oy, PW, PH);
+
+    const X = x => ox + x * sc, Y = y => oy + y * sc, m = gap.m, g = gap.geo;
+    c.font = `bold ${fpx(11)}px sans-serif`;
+    c.fillStyle = '#dbeafe'; c.fillText('結構', X(3), Y(H - 5)); c.fillText('結構', X(W - 4) - c.measureText('結構').width, Y(H - 5));
+    if (m.a > 5) {
+        c.strokeStyle = '#fde047'; c.lineWidth = 1.6; c.fillStyle = '#04131c';
+        const dim = (x1, y1, x2, y2, t, tx, ty) => { c.beginPath(); c.moveTo(X(x1), Y(y1)); c.lineTo(X(x2), Y(y2)); c.stroke(); c.fillText(t, X(tx), Y(ty)); };
+        if (!gap.closed) {
+            dim(4, yS, 4, yS - m.a, 'a 平面', 6, yS - m.a / 2 + 1.5);
+            if (m.d > 5) dim(g.cx, g.yB, g.cx, g.yB - m.d, 'd', g.cx + 1.5, g.yB - m.d / 2 + 1.5);
+            const wx = g.cx - (g.ht + g.hb) / 2;
+            if (m.b > 5) dim(wx, yS + D / 2, wx + m.b, yS + D / 2, 'b', wx + 1, yS + D / 2 - 1.5);
+        }
+    }
+    // 頂部狀態
+    const tag = gap.mode === 'hdp' ? 'HDP：沉積＋濺射同時進行' : gap.mode === 'ded' ? (gap.phase === 'etch' ? `第 ${gap.cycle} 次回蝕` : `第 ${gap.cycle} 次沉積`) : '單次沉積';
+    c.font = `bold ${fpx(11)}px sans-serif`;
+    c.fillStyle = gap.phase === 'etch' ? '#fb7185' : '#5eead4'; c.fillText(tag, 10, 20);
+    if (gap.voidPct > 2) { c.fillStyle = '#fecdd3'; const t = '孔洞 (key hole)'; c.fillText(t, w - c.measureText(t).width - 10, 20); }
+    // 前驅物 / 離子示意
+    if (!gap.done) for (let i = 0; i < 12; i++) {
+        const u = (performance.now() / 1000 * (gap.playing ? 1 : 0) * 0.5 + i * 0.37) % 1, x = (i * 0.0833 + 0.04) * w, topY = Y(yS - m.a) - 8;
+        const y = 28 + u * Math.max(4, topY - 28), ion = gap.phase === 'etch' || (gap.mode === 'hdp' && i % 2);
+        if (ion) { c.strokeStyle = 'rgba(251,113,133,0.85)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y - 7); c.lineTo(x, y); c.stroke(); }
+        else drawSphere(c, x + (gap.mode === 'hdp' ? 0 : Math.sin(u * 7 + i) * 7), y, 2.6, '#c084fc');
+    }
+}
+
+// ============================================================================
+// 初始化與主動畫迴圈
+// ============================================================================
+function initApp() {
+    const grid = document.getElementById('stage-grid');
+    grid.innerHTML = '';
+    STAGE_META.forEach(m => {
+        const b = document.createElement('button');
+        b.id = `st-btn-${m.id}`;
+        b.className = 'stage-btn';
+        b.onclick = () => jumpStage(m.id);
+        b.innerHTML = `<div class="s-name">${m.short}</div><div class="s-min" id="st-min-${m.id}">3.0m</div><div class="s-bar"><div class="s-fill"></div></div>`;
+        grid.appendChild(b);
+    });
+
+    buildTheorySteps();
+    updatePresetUI();
+
+    // OM 點擊移動雷射點
+    omCanvas.addEventListener('click', e => {
+        const r = omCanvas.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) return;
+        const m = fieldMap(r.width, r.height);
+        state.laserX = Math.max(0.01, Math.min(0.99, (e.clientX - r.left - m.ox) / m.S));
+        state.laserY = Math.max(0.01, Math.min(0.99, (e.clientY - r.top - m.oy) / m.S));
+        drawOM(); drawRamanOrPL();
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+            resizeAllVisible();
+            if (state.activeTab === 'char') { drawOM(); drawRamanOrPL(); }
+        });
+        [macroCanvas, microCanvas, monitorCanvas, theoryCanvas, gapCanvas, omCanvas, ramanCanvas].forEach(c => {
+            if (c && c.parentElement) ro.observe(c.parentElement);
+        });
+    }
+
+    resetImpurities();
+    recalcSchedule();
+    recalcPhysicsAndDomains();
+    syncStageFromTime();
+    resizeAllVisible();
+    setTab('char');
+}
+
+let lastTs = 0;
+function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (state.isPlaying) {
+        state.animTime += dt * state.speed;
+        // 1x 速度下每秒推進約 1.6 分鐘（階段 1 裝載放慢讓學生看清逐舟推入）
+        const minPerSec = (state.currentStage === 1 || state.currentStage === 8) ? 0.35 : 1.65;
+        state.curMin += dt * minPerSec * state.speed;
+        if (state.curMin >= state.totalMin) {
+            state.curMin = 0;
+            resetImpurities();
+        }
+        syncStageFromTime();
+    }
+
+    renderMacroFurnace(dt);
+    renderMicroCanvas(dt);
+    if (state.activeTab === 'recipe' || state.activeTab === 'arrhenius') {
+        renderMonitorCanvas();
+    } else if (state.activeTab === 'theory') {
+        renderTheory(dt);
+    } else if (state.activeTab === 'gap') {
+        renderGap(dt);
+    } else if (state.activeTab === 'char' && state.charView === 'live') {
+        drawOM(); drawRamanOrPL();
+    }
+
+    requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize', () => {
+    resizeAllVisible();
+    if (state.activeTab === 'char') { drawOM(); drawRamanOrPL(); }
+});
+
+window.onload = function () {
+    initApp();
+    requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
